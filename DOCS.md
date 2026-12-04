@@ -1,11 +1,14 @@
 # rsg-inventory 0.1.0 - Technical Documentation
 
+> **Platform: FiveM for GTA V Enhanced only.** You need the Enhanced server (Cfx Server, `cfx-server`), and players need GTA V Enhanced and the FiveM for GTA V Enhanced client. This is not built for FiveM Legacy. Enhanced is in early access, and the framework has not yet been tested on a live server.
+
 ## Summary
 Slot and weight based inventory with drag and drop, hotbar, giving, ground drops and stashes. All changes are made on the server.
 
 | | |
 |---|---|
 | Version | 0.1.0 |
+| Platform | FiveM for GTA V Enhanced (not Legacy) |
 | Dependencies | rsg-core, oxmysql |
 | Optional | None |
 | Database tables | rsg_stashes |
@@ -132,7 +135,8 @@ Change capacity in config.lua. Replace the placeholder icons with 64px or larger
 | Missing icon | File name must match `image` in items.lua |
 
 ## 14. Known limitations
-- Not yet run on a live FiveM server.
+- Not yet run on a live FiveM for GTA V Enhanced server.
+- FiveM Legacy is not a target and is not supported.
 - No weapons or ammo yet.
 - Drops and unsaved player items are lost if the server crashes; drops also vanish on restart.
 - Drops show a marker only, no prop. The hotbar has no on-screen display.
