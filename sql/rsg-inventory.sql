@@ -1,0 +1,5 @@
+CREATE TABLE IF NOT EXISTS rsg_stashes (
+    id VARCHAR(60) NOT NULL,
+    items LONGTEXT NOT NULL,
+    PRIMARY KEY (id)
+);
