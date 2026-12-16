@@ -8,5 +8,7 @@
   "drop": "Soltar",
   "amount": "Cantidad",
   "use": "Usar",
-  "give": "Dar"
+  "give": "Dar",
+  "nobody_near": "No hay nadie lo bastante cerca.",
+  "no_room": "No puede cargar con eso."
 }

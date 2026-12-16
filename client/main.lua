@@ -1,4 +1,7 @@
 local Drops, open = {}, false
+-- Cached: calling the export every frame would copy all the player data each time.
+local loggedIn = GetResourceState('rsg-core') == 'started' and exports['rsg-core']:GetPlayerData() ~= nil
+AddEventHandler('rsg-core:client:dataChanged', function(data) loggedIn = data ~= nil end)
 
 local function labels()
     local t = {}
@@ -23,7 +26,7 @@ local function nearestDrop()
 end
 
 local function ready()
-    return exports['rsg-core']:GetPlayerData() and not IsEntityDead(PlayerPedId())
+    return loggedIn and not IsEntityDead(PlayerPedId())
 end
 
 RegisterCommand('inventory', function()
@@ -86,7 +89,7 @@ CreateThread(function()
             end
         end
         -- Keep the game's weapon keys from firing alongside the hotbar.
-        if exports['rsg-core']:GetPlayerData() then
+        if loggedIn then
             sleep = 0
             for control = 157, 165 do DisableControlAction(0, control, true) end
         end

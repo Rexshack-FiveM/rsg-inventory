@@ -23,9 +23,20 @@ function icon(name) {
 const at = (c, slot) => Array.isArray(c.items) ? c.items[slot - 1] : c.items[String(slot)]
 const count = item => Math.min(item.count, Math.max(1, parseInt(amount, 10) || item.count))
 
+// A matching stack with space, otherwise the first empty slot.
+function freeSlot(c, name) {
+  let empty = null
+  for (let slot = 1; slot <= c.slots; slot++) {
+    const item = at(c, slot)
+    if (item?.name === name && item.count < items[name].stack) return slot
+    if (!item) empty ??= slot
+  }
+  return empty
+}
+
 function grid(side, title) {
   const c = data[side]
-  const weight = Object.values(c.items).reduce((n, i) => n + (i ? items[i.name].weight * i.count : 0), 0)
+  const weight = Object.values(c.items).reduce((n, i) => n + (i ? (items[i.name]?.weight || 0) * i.count : 0), 0)
   const cells = el('div', { className: 'grid' })
   for (let slot = 1; slot <= c.slots; slot++) {
     const item = at(c, slot)
@@ -43,6 +54,13 @@ function grid(side, title) {
     }
     cell.onclick = () => { selected = side === 'player' && item ? slot : null; render() }
     cell.ondblclick = () => { if (side === 'player' && item) act('use', { slot }) }
+    // Right click moves the stack straight to the other side.
+    cell.oncontextmenu = e => {
+      e.preventDefault()
+      const target = side === 'player' ? 'other' : 'player'
+      const free = item && data[target] && freeSlot(data[target], item.name)
+      if (free) act('move', { from: side, a: slot, to: target, b: free, count: count(item) })
+    }
     cells.append(cell)
   }
   return el('div', { className: 'box' },
@@ -67,7 +85,12 @@ function render() {
 }
 
 function close() { app.hidden = true; selected = null; amount = ''; post('close') }
-document.addEventListener('keyup', e => { if (!app.hidden && (e.key === 'Escape' || e.key === 'Tab')) close() })
+// keydown, so releasing the TAB that opened the inventory cannot close it again.
+document.addEventListener('keydown', e => {
+  if (app.hidden || (e.key !== 'Escape' && e.key !== 'Tab')) return
+  e.preventDefault()
+  close()
+})
 window.addEventListener('message', ({ data: m }) => {
   if (m.action === 'open') { data = m.data; items = m.items; locale = m.locale; app.hidden = false; render() }
   if (m.action === 'update') { data = m.data; render() }

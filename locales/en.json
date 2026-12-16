@@ -8,5 +8,7 @@
   "drop": "Drop",
   "amount": "Amount",
   "use": "Use",
-  "give": "Give"
+  "give": "Give",
+  "nobody_near": "Nobody is close enough.",
+  "no_room": "They cannot carry that."
 }

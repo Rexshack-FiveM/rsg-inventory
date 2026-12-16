@@ -8,5 +8,7 @@
   "drop": "Aruncă",
   "amount": "Cantitate",
   "use": "Folosește",
-  "give": "Oferă"
+  "give": "Oferă",
+  "nobody_near": "Nimeni nu este destul de aproape.",
+  "no_room": "Persoana nu poate căra asta."
 }

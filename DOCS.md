@@ -24,3 +24,8 @@ en, de, el, es, fr, ja, nl, pl, pt-br, ro
 
 ## Known limitations
 Not yet run on a live Enhanced server. Item labels are not translated.
+
+## Controls and rules
+- Double click uses an item. Right click moves a stack to or from an open stash or drop. ESC or TAB closes.
+- Downed players cannot use, move, drop or give items.
+- A stash or drop closes if the player moves more than 5 m away from where it was opened.

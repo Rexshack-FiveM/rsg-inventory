@@ -8,5 +8,7 @@
   "drop": "Jeter",
   "amount": "Quantité",
   "use": "Utiliser",
-  "give": "Donner"
+  "give": "Donner",
+  "nobody_near": "Personne n’est assez près.",
+  "no_room": "Cette personne ne peut pas porter cela."
 }

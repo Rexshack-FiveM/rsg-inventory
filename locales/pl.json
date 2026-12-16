@@ -8,5 +8,7 @@
   "drop": "Upuść",
   "amount": "Ilość",
   "use": "Użyj",
-  "give": "Daj"
+  "give": "Daj",
+  "nobody_near": "Nikt nie jest wystarczająco blisko.",
+  "no_room": "Ta osoba nie może tego unieść."
 }

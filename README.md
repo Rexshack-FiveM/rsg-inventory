@@ -9,3 +9,5 @@ Requires oxmysql and rsg-core. Add `ensure rsg-inventory` to server.cfg after it
 Settings and items: `shared/items.lua`. Item images are WebP files in `html/images`, 96x96, named after the item (e.g. `water.webp`). Keys: TAB opens, 1-5 uses the hotbar (rebindable in game settings).
 
 See DOCS.md for the API.
+
+Double click uses an item, right click moves it to or from an open stash or drop.

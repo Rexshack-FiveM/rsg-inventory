@@ -8,5 +8,7 @@
   "drop": "Laten vallen",
   "amount": "Aantal",
   "use": "Gebruiken",
-  "give": "Geven"
+  "give": "Geven",
+  "nobody_near": "Niemand is dichtbij genoeg.",
+  "no_room": "Die persoon kan dat niet dragen."
 }
