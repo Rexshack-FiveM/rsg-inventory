@@ -8,6 +8,9 @@ Grid inventory with weight, stacks, split, hotbar, give, ground drops and stashe
 ## Configuration
 Settings and items: `shared/items.lua`. Keys: TAB opens, 1-5 uses the hotbar (rebindable in game settings).
 
+## Item images
+Put a WebP file in `html/images` named after the item, such as `water.webp`. To use a different file name, add `image = 'name.webp'` to the item in `shared/items.lua`. Images are 96x96 with a transparent background by default, and are shown at 96x96. Items without an image show their label. Restart the resource after adding images.
+
 ## API
 Server exports: `AddItem(src, name, count)`, `RemoveItem`, `GetItemCount(src, name)`, `OpenStash(src, id)` (check access before calling).
 

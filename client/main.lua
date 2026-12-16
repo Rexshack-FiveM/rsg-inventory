@@ -2,7 +2,7 @@ local Drops, open = {}, false
 
 local function labels()
     local t = {}
-    for name, def in pairs(Items) do t[name] = { label = def.label, weight = def.weight, stack = def.stack } end
+    for name, def in pairs(Items) do t[name] = { label = def.label, weight = def.weight, stack = def.stack, image = def.image or (name .. '.webp') } end
     return t
 end
 

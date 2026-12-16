@@ -7,5 +7,5 @@ shared_scripts { '@rsg-core/shared/locale.lua', '@rsg-core/shared/callback.lua',
 client_script 'client/main.lua'
 server_scripts { '@oxmysql/lib/MySQL.lua', 'server/container.lua', 'server/main.lua' }
 ui_page 'html/index.html'
-files { 'html/*', 'locales/*.json' }
+files { 'html/*', 'html/images/*.webp', 'locales/*.json' }
 dependency 'rsg-core'

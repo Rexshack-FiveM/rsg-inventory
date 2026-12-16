@@ -11,6 +11,14 @@ function el(tag, props = {}, ...kids) {
   node.append(...kids.filter(Boolean))
   return node
 }
+// Item picture, falling back to the label if the file is missing.
+function icon(name) {
+  const def = items[name]
+  const label = def?.label || name
+  const img = el('img', { src: `images/${def?.image || name + '.webp'}`, alt: label, draggable: false })
+  img.onerror = () => img.replaceWith(el('span', { textContent: label }))
+  return img
+}
 // Empty Lua tables arrive as arrays, so read slots defensively.
 const at = (c, slot) => Array.isArray(c.items) ? c.items[slot - 1] : c.items[String(slot)]
 const count = item => Math.min(item.count, Math.max(1, parseInt(amount, 10) || item.count))
@@ -22,9 +30,9 @@ function grid(side, title) {
   for (let slot = 1; slot <= c.slots; slot++) {
     const item = at(c, slot)
     const active = selected === slot && side === 'player'
-    const cell = el('div', { className: 'slot' + (active ? ' sel' : ''), draggable: !!item },
+    const cell = el('div', { className: 'slot' + (active ? ' sel' : ''), draggable: !!item, title: item ? items[item.name]?.label || item.name : '' },
       side === 'player' && slot <= 5 && el('i', { textContent: slot }),
-      item && el('span', { textContent: items[item.name]?.label || item.name }),
+      item && icon(item.name),
       item && el('b', { textContent: item.count }))
     cell.ondragstart = () => drag = { side, slot, item }
     cell.ondragover = e => e.preventDefault()

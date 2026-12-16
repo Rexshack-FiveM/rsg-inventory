@@ -5,8 +5,9 @@ main{position:fixed;inset:0;display:flex;flex-direction:column;align-items:cente
 .grids{display:flex;gap:18px;align-items:flex-start}
 .box{background:rgba(16,18,24,.95);border-radius:10px;padding:14px;max-height:72vh;overflow-y:auto}
 h2{font-size:15px;display:flex;justify-content:space-between;margin-bottom:8px}h2 small{color:#9aa}
-.grid{display:grid;grid-template-columns:repeat(5,86px);gap:6px}
-.slot{height:86px;background:#232733;border:1px solid #343a4a;border-radius:6px;position:relative;font-size:12px;display:flex;align-items:center;justify-content:center;text-align:center}
+.grid{display:grid;grid-template-columns:repeat(5,104px);gap:6px}
+.slot{height:104px;background:#232733;border:1px solid #343a4a;border-radius:6px;position:relative;font-size:12px;display:flex;align-items:center;justify-content:center;text-align:center}
+.slot img{width:96px;height:96px;object-fit:contain}
 .slot.sel{border-color:#f59e0b}
 .slot b{position:absolute;right:5px;bottom:3px;color:#f59e0b}
 .slot i{position:absolute;left:5px;top:3px;color:#778;font-style:normal;font-size:10px}
