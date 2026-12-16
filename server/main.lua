@@ -120,6 +120,7 @@ Callback.register('use', function(src, slot)
     local item = Inv[src] and slot and Inv[src].items[tostring(slot)]
     local def = item and Items[item.name]
     if not def then return false end
+    if core:GetPlayerData(src).metadata.dead then return false end
     TriggerEvent('rsg-inventory:server:itemUsed', src, item.name, slot)
     if not def.use then return view(src) end
     if not Container.removeSlot(Inv[src], slot, 1) then return false end
