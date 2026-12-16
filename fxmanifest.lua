@@ -1,15 +1,11 @@
 fx_version 'cerulean'
 game 'gta5'
-lua54 'yes'
-
 name 'rsg-inventory'
-author 'RexShack'
-description 'Grid inventory for RSG Framework'
-version '0.1.0'
-
-shared_scripts { '@rsg-core/shared/locale.lua', 'locales/*.lua', 'config.lua' }
-client_scripts { 'client/main.lua' }
-server_scripts { '@oxmysql/lib/MySQL.lua', 'shared/container.lua', 'server/main.lua' }
+version '2.0.0'
+description 'RSG grid inventory'
+shared_scripts { '@rsg-core/shared/locale.lua', '@rsg-core/shared/callback.lua', 'shared/items.lua' }
+client_script 'client/main.lua'
+server_scripts { '@oxmysql/lib/MySQL.lua', 'server/container.lua', 'server/main.lua' }
 ui_page 'html/index.html'
-files { 'html/index.html', 'html/style.css', 'html/app.js', 'html/images/*.png' }
-dependencies { 'rsg-core', 'oxmysql' }
+files { 'html/*', 'locales/*.json' }
+dependency 'rsg-core'

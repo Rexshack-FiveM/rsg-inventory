@@ -1,14 +1,11 @@
 # rsg-inventory
 
-> **Platform: FiveM for GTA V Enhanced only.** You need the Enhanced server (Cfx Server, `cfx-server`), and players need GTA V Enhanced and the FiveM for GTA V Enhanced client. This is not built for FiveM Legacy. Enhanced is in early access, and the framework has not yet been tested on a live server.
+> **For FiveM for GTA V Enhanced only.** Not tested on FiveM Legacy, and not for RedM.
 
-Grid inventory with hotbar, drops and stashes for the RSG Framework (FiveM for GTA V Enhanced).
+Grid inventory with weight, stacks, split, hotbar, give, ground drops and stashes.
 
-## Install
-Start `ensure rsg-inventory` after rsg-core. Item images are in `html/images`. The table is created automatically; manual option: `Config.AutoCreateTables = false` and import `sql/rsg-inventory.sql`.
+Requires oxmysql and rsg-core. Add `ensure rsg-inventory` to server.cfg after its dependencies. Tables are created automatically; `sql/rsg-inventory.sql` is the manual option.
 
-Full details are in [DOCS.md](DOCS.md).
+Settings and items: `shared/items.lua`. Keys: TAB opens, 1-5 uses the hotbar (rebindable in game settings).
 
-## Support
-- https://buymeacoffee.com/rexshack
-- https://rexshack.tebex.store
+See DOCS.md for the API.

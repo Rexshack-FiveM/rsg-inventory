@@ -1,0 +1,12 @@
+{
+  "done": "完了しました。",
+  "usage": "使い方: %s",
+  "open_inventory": "インベントリを開く",
+  "hotbar": "ホットバー",
+  "inventory": "インベントリ",
+  "stash": "保管庫",
+  "drop": "捨てる",
+  "amount": "数量",
+  "use": "使う",
+  "give": "渡す"
+}

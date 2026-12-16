@@ -1,0 +1,12 @@
+{
+  "done": "Done.",
+  "usage": "Usage: %s",
+  "open_inventory": "Open inventory",
+  "hotbar": "Hotbar slot",
+  "inventory": "Inventory",
+  "stash": "Stash",
+  "drop": "Drop",
+  "amount": "Amount",
+  "use": "Use",
+  "give": "Give"
+}

@@ -1,137 +1,95 @@
-local Core = exports['rsg-core']:GetCoreObject()
-local uiOpen, drops = false, {}
+local Drops, open = {}, false
 
-local function applyNuiFocus(enable)
-    uiOpen = enable
-    if enable then
-        SetNuiFocus(true, true)
-        if Config.AllowPushToTalkWhileOpen then SetNuiFocusKeepInput(true) end
-    else
-        SetNuiFocusKeepInput(false)
-        SetNuiFocus(false, false)
-    end
+local function labels()
+    local t = {}
+    for name, def in pairs(Items) do t[name] = { label = def.label, weight = def.weight, stack = def.stack } end
+    return t
 end
 
-CreateThread(function()
-    while true do
-        if uiOpen and Config.AllowPushToTalkWhileOpen then
-            Wait(0)
-            for group = 0, 2 do
-                DisableAllControlActions(group)
-                for _, c in ipairs(Config.PushToTalkControls) do EnableControlAction(group, c, true) end
-            end
-        else
-            Wait(250)
-        end
-    end
-end)
+local function show(data)
+    if not data then return end
+    open = true
+    SetNuiFocus(true, true)
+    SendNUIMessage({ action = 'open', data = data, items = labels(), locale = LocaleTable() })
+end
 
 local function nearestDrop()
-    local pos, best, bestDist = GetEntityCoords(PlayerPedId()), nil, Config.Reach
-    for _, d in ipairs(drops) do
-        local dist = #(pos - d.coords)
-        if dist <= bestDist then best, bestDist = d.id, dist end
+    local pos, best, dist = GetEntityCoords(PlayerPedId()), nil, Config.DropDistance
+    for id, coords in pairs(Drops) do
+        local d = #(pos - coords)
+        if d <= dist then best, dist = id, d end
     end
     return best
 end
 
-local function canUse()
-    return LocalPlayer.state.isLoggedIn and not IsPauseMenuActive() and not IsEntityDead(PlayerPedId())
-        and not IsNuiFocused()
-end
-
-local function close()
-    if not uiOpen then return end
-    applyNuiFocus(false)
-    SendNUIMessage({ action = 'close' })
-    TriggerServerEvent('rsg-inventory:server:close')
+local function ready()
+    return exports['rsg-core']:GetPlayerData() and not IsEntityDead(PlayerPedId())
 end
 
 RegisterCommand('inventory', function()
-    if canUse() then TriggerServerEvent('rsg-inventory:server:open', nearestDrop()) end
+    if not open and ready() and not IsPauseMenuActive() then show(Callback.await('open', nearestDrop())) end
 end, false)
-RegisterKeyMapping('inventory', 'Open inventory', 'keyboard', Config.OpenKey)
+RegisterKeyMapping('inventory', L('open_inventory'), 'keyboard', 'TAB')
 
 for i = 1, Config.HotbarSlots do
     RegisterCommand('hotbar' .. i, function()
-        if canUse() then TriggerServerEvent('rsg-inventory:server:use', i) end
+        if not open and ready() then Callback.await('use', i) end
     end, false)
-    RegisterKeyMapping('hotbar' .. i, 'Use hotbar slot ' .. i, 'keyboard', tostring(i))
+    RegisterKeyMapping('hotbar' .. i, L('hotbar') .. ' ' .. i, 'keyboard', tostring(i))
 end
 
--- stop the weapon wheel keys fighting with TAB and the number keys
-CreateThread(function()
-    while true do
-        if LocalPlayer.state.isLoggedIn then
-            Wait(0)
-            DisableControlAction(0, 37, true)
-            for _, c in ipairs({ 157, 158, 160, 164, 165 }) do DisableControlAction(0, c, true) end
-        else
-            Wait(500)
-        end
-    end
+RegisterNetEvent('rsg-inventory:client:show', show)
+RegisterNetEvent('rsg-inventory:client:refresh', function(data)
+    if open then SendNUIMessage({ action = 'update', data = data }) end
 end)
-
-RegisterNetEvent('rsg-inventory:client:open', function()
-    applyNuiFocus(true)
-    local strings = {}
-    for _, k in ipairs({ 'inventory', 'ground', 'use', 'give', 'amount', 'close' }) do strings[k] = L(k) end
-    SendNUIMessage({ action = 'open', strings = strings, items = Core.Shared.Items, hotbar = Config.HotbarSlots })
-end)
-
-RegisterNetEvent('rsg-inventory:client:update', function(player, other)
-    if uiOpen then SendNUIMessage({ action = 'update', player = player, other = other }) end
-end)
-
-RegisterNetEvent('rsg-inventory:client:drops', function(list) drops = list end)
-
+RegisterNetEvent('rsg-inventory:client:drop', function(id, coords) Drops[id] = coords or nil end)
 RegisterNetEvent('rsg-inventory:client:heal', function(amount)
     local ped = PlayerPedId()
     SetEntityHealth(ped, math.min(GetEntityMaxHealth(ped), GetEntityHealth(ped) + amount))
 end)
 
-RegisterNetEvent('rsg-core:client:playerUnloaded', close)
+local function nearestPlayer()
+    local me, pos, best, dist = PlayerId(), GetEntityCoords(PlayerPedId()), nil, 2.5
+    for _, p in ipairs(GetActivePlayers()) do
+        if p ~= me then
+            local d = #(pos - GetEntityCoords(GetPlayerPed(p)))
+            if d <= dist then best, dist = GetPlayerServerId(p), d end
+        end
+    end
+    return best
+end
+
+for _, name in ipairs({ 'move', 'drop', 'use', 'give' }) do
+    RegisterNUICallback(name, function(data, cb)
+        if name == 'give' then data.target = nearestPlayer() end
+        if name == 'use' then data = data.slot end
+        cb({ data = Callback.await(name, data) })
+    end)
+end
+
+RegisterNUICallback('close', function(_, cb)
+    open = false
+    SetNuiFocus(false, false)
+    TriggerServerEvent('rsg-inventory:server:close')
+    cb({})
+end)
 
 CreateThread(function()
+    TriggerServerEvent('rsg-inventory:server:syncDrops')
     while true do
-        local wait = 1000
+        local sleep = 1000
         local pos = GetEntityCoords(PlayerPedId())
-        for _, d in ipairs(drops) do
-            if #(pos - d.coords) < 15.0 then
-                wait = 0
-                DrawMarker(2, d.coords.x, d.coords.y, d.coords.z - 0.7, 0.0, 0.0, 0.0, 180.0, 0.0, 0.0,
-                    0.2, 0.2, 0.2, 224, 160, 48, 180, true, true, 2, false, nil, nil, false)
+        for _, c in pairs(Drops) do
+            if #(pos - c) < 15.0 then
+                sleep = 0
+                DrawMarker(20, c.x, c.y, c.z - 0.7, 0, 0, 0, 180.0, 0, 0, 0.25, 0.25, 0.25, 245, 158, 11, 180, true, true, 2, false, nil, nil, false)
             end
         end
-        Wait(wait)
+        -- Keep the game's weapon keys from firing alongside the hotbar.
+        if exports['rsg-core']:GetPlayerData() then
+            sleep = 0
+            for control = 157, 165 do DisableControlAction(0, control, true) end
+        end
+        Wait(sleep)
     end
-end)
-
-RegisterNUICallback('close', function(_, cb) close() cb({}) end)
-
-RegisterNUICallback('move', function(data, cb)
-    TriggerServerEvent('rsg-inventory:server:move', data)
-    cb({})
-end)
-
-RegisterNUICallback('use', function(data, cb)
-    close()
-    TriggerServerEvent('rsg-inventory:server:use', data.slot)
-    cb({})
-end)
-
-RegisterNUICallback('give', function(data, cb)
-    local me, pos = PlayerId(), GetEntityCoords(PlayerPedId())
-    local target, best = nil, Config.Reach
-    for _, p in ipairs(GetActivePlayers()) do
-        local dist = #(pos - GetEntityCoords(GetPlayerPed(p)))
-        if p ~= me and dist <= best then target, best = GetPlayerServerId(p), dist end
-    end
-    if target then TriggerServerEvent('rsg-inventory:server:give', target, data.slot, data.amount)
-    else Core.Functions.Notify(L('nobody_near'), 'error') end
-    cb({})
-end)
-
-AddEventHandler('onResourceStop', function(resource)
-    if resource == GetCurrentResourceName() and uiOpen then applyNuiFocus(false) end
 end)

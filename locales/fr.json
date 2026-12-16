@@ -1,0 +1,12 @@
+{
+  "done": "Terminé.",
+  "usage": "Utilisation : %s",
+  "open_inventory": "Ouvrir l’inventaire",
+  "hotbar": "Raccourci",
+  "inventory": "Inventaire",
+  "stash": "Cachette",
+  "drop": "Jeter",
+  "amount": "Quantité",
+  "use": "Utiliser",
+  "give": "Donner"
+}

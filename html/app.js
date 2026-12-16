@@ -1,101 +1,66 @@
-const $ = id => document.getElementById(id);
-const app = $('app');
-let defs = {}, T = {}, hotbar = 5, state = {}, selected = null, drag = null;
+const app = document.getElementById('app')
+let data, items, locale, selected = null, drag = null, amount = ''
+const t = k => locale[k] || k
+const post = (name, body = {}) => fetch(`https://${GetParentResourceName()}/${name}`, {
+  method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+}).then(r => r.json())
+const act = (name, body) => post(name, body).then(r => { if (r.data) { data = r.data; render() } })
 
-const post = (name, body) => fetch(`https://${GetParentResourceName()}/${name}`, {
-    method: 'POST', body: JSON.stringify(body || {})
-});
-
-function amountFor(item) {
-    const n = Math.floor(Number($('amount').value));
-    return n > 0 ? Math.min(n, item.amount) : item.amount;
+function el(tag, props = {}, ...kids) {
+  const node = Object.assign(document.createElement(tag), props)
+  node.append(...kids.filter(Boolean))
+  return node
 }
+// Empty Lua tables arrive as arrays, so read slots defensively.
+const at = (c, slot) => Array.isArray(c.items) ? c.items[slot - 1] : c.items[String(slot)]
+const count = item => Math.min(item.count, Math.max(1, parseInt(amount, 10) || item.count))
 
-function el(tag, cls, text) {
-    const node = document.createElement(tag);
-    node.className = cls;
-    if (text !== undefined) node.textContent = text;
-    return node;
-}
-
-function render(side) {
-    const box = $(side), data = state[side];
-    const grid = box.querySelector('.grid');
-    // with nothing on the ground, show an empty panel to drop into
-    const slots = data ? data.slots : 30;
-    const items = data && Array.isArray(data.items) ? data.items : [];
-    box.querySelector('h2').textContent = data ? data.title : T.ground;
-    const weight = items.reduce((sum, i) => sum + (defs[i.name] ? defs[i.name].weight : 0) * i.amount, 0);
-    box.querySelector('span').textContent = data ? `${(weight / 1000).toFixed(1)} / ${(data.maxWeight / 1000).toFixed(1)} kg` : '';
-    const scroll = grid.scrollTop;
-    grid.replaceChildren();
-    for (let slot = 1; slot <= slots; slot++) {
-        const cell = el('div', 'slot');
-        cell.dataset.side = side;
-        cell.dataset.slot = slot;
-        if (side === 'player' && slot <= hotbar) cell.append(el('span', 'key', slot));
-        const item = items.find(i => i.slot === slot);
-        if (item) {
-            const def = defs[item.name] || { label: item.name };
-            const img = el('img', '');
-            img.src = `images/${def.image}`;
-            img.onerror = () => img.remove();
-            cell.append(img, el('span', 'count', item.amount), el('span', 'name', def.label));
-            cell.onmousedown = e => {
-                if (e.button !== 0) return;
-                drag = { side, slot, item };
-                if (side === 'player') selected = slot;
-                $('detail').textContent = def.description || def.label;
-                document.querySelectorAll('.selected').forEach(n => n.classList.remove('selected'));
-                cell.classList.add('selected');
-            };
-            cell.oncontextmenu = () => { if (side === 'player') post('use', { slot }); return false; };
-        }
-        if (side === 'player' && selected === slot) cell.classList.add('selected');
-        grid.append(cell);
+function grid(side, title) {
+  const c = data[side]
+  const weight = Object.values(c.items).reduce((n, i) => n + (i ? items[i.name].weight * i.count : 0), 0)
+  const cells = el('div', { className: 'grid' })
+  for (let slot = 1; slot <= c.slots; slot++) {
+    const item = at(c, slot)
+    const active = selected === slot && side === 'player'
+    const cell = el('div', { className: 'slot' + (active ? ' sel' : ''), draggable: !!item },
+      side === 'player' && slot <= 5 && el('i', { textContent: slot }),
+      item && el('span', { textContent: items[item.name]?.label || item.name }),
+      item && el('b', { textContent: item.count }))
+    cell.ondragstart = () => drag = { side, slot, item }
+    cell.ondragover = e => e.preventDefault()
+    cell.ondrop = e => {
+      e.preventDefault()
+      if (drag) act('move', { from: drag.side, a: drag.slot, to: side, b: slot, count: count(drag.item) })
+      drag = null
     }
-    grid.scrollTop = scroll;
+    cell.onclick = () => { selected = side === 'player' && item ? slot : null; render() }
+    cell.ondblclick = () => { if (side === 'player' && item) act('use', { slot }) }
+    cells.append(cell)
+  }
+  return el('div', { className: 'box' },
+    el('h2', { textContent: title }, el('small', { textContent: ` ${(weight / 1000).toFixed(1)} / ${c.maxWeight / 1000} kg` })), cells)
 }
 
-document.addEventListener('mouseup', e => {
-    const cell = e.target.closest('.slot');
-    if (drag && cell) {
-        const to = cell.dataset.side, toSlot = Number(cell.dataset.slot);
-        if (to !== drag.side || toSlot !== drag.slot) {
-            post('move', { from: drag.side, to, fromSlot: drag.slot, toSlot, amount: amountFor(drag.item) });
-        }
-    }
-    drag = null;
-});
-
-function selectedItem() {
-    const items = state.player && Array.isArray(state.player.items) ? state.player.items : [];
-    return items.find(i => i.slot === selected);
+function render() {
+  const item = selected && at(data.player, selected)
+  if (!item) selected = null
+  const input = el('input', { type: 'number', min: 1, placeholder: t('amount'), value: amount, oninput: e => amount = e.target.value })
+  const button = (label, fn) => el('button', { textContent: label, onclick: () => { if (selected) fn() } })
+  const dropZone = el('button', { textContent: t('drop'),
+    onclick: () => { if (selected) act('drop', { slot: selected, count: count(item) }) },
+    ondragover: e => e.preventDefault(),
+    ondrop: e => { e.preventDefault(); if (drag?.side === 'player') act('drop', { slot: drag.slot, count: count(drag.item) }); drag = null } })
+  app.replaceChildren(
+    el('div', { className: 'grids' }, grid('player', t('inventory')), data.other && grid('other', t(data.otherType))),
+    el('div', { className: 'bar' }, input,
+      button(t('use'), () => act('use', { slot: selected })),
+      button(t('give'), () => act('give', { slot: selected, count: count(item) })),
+      dropZone))
 }
 
-$('use').onclick = () => { if (selectedItem()) post('use', { slot: selected }); };
-$('give').onclick = () => {
-    const item = selectedItem();
-    if (item) post('give', { slot: selected, amount: amountFor(item) });
-};
-$('close').onclick = () => post('close');
-document.addEventListener('keydown', e => { if (e.key === 'Escape' || e.key === 'Tab') { e.preventDefault(); post('close'); } });
-
-window.addEventListener('message', e => {
-    const m = e.data;
-    if (m.action === 'open') {
-        defs = m.items; T = m.strings; hotbar = m.hotbar; selected = null; state = {};
-        $('use').textContent = T.use;
-        $('give').textContent = T.give;
-        $('close').textContent = T.close;
-        $('amountLabel').textContent = T.amount;
-        $('detail').textContent = '';
-        app.classList.remove('hidden');
-    } else if (m.action === 'update') {
-        state = { player: m.player, other: m.other };
-        render('player');
-        render('other');
-    } else if (m.action === 'close') {
-        app.classList.add('hidden');
-    }
-});
+function close() { app.hidden = true; selected = null; amount = ''; post('close') }
+document.addEventListener('keyup', e => { if (!app.hidden && (e.key === 'Escape' || e.key === 'Tab')) close() })
+window.addEventListener('message', ({ data: m }) => {
+  if (m.action === 'open') { data = m.data; items = m.items; locale = m.locale; app.hidden = false; render() }
+  if (m.action === 'update') { data = m.data; render() }
+})

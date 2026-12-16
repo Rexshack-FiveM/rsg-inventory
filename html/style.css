@@ -1,18 +1,15 @@
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:Segoe UI,Arial,sans-serif;color:#eee;background:transparent;overflow:hidden;user-select:none}
-#app{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;gap:14px;background:rgba(0,0,0,.45)}
-#app.hidden{display:none}
-section{width:440px;background:rgba(18,20,24,.95);border:1px solid #333a45;border-radius:10px;padding:12px}
-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
-h2{font-size:15px}header span{font-size:12px;color:#9aa4b2}
-.grid{display:grid;grid-template-columns:repeat(5,1fr);grid-auto-rows:80px;gap:5px;height:505px;overflow-y:auto}
-.slot{position:relative;background:#22262e;border:1px solid #333a45;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:11px;text-align:center}
-.slot.selected{border-color:#e0a030}
-.slot img{max-width:52px;max-height:52px;pointer-events:none}
-.slot .count{position:absolute;top:2px;right:4px;color:#e0a030}
-.slot .key{position:absolute;top:2px;left:4px;color:#6c7685}
-.slot .name{position:absolute;bottom:2px;left:2px;right:2px;overflow:hidden;white-space:nowrap;pointer-events:none}
-aside{width:130px;display:flex;flex-direction:column;gap:7px;font-size:12px}
-input,button{border-radius:6px;border:1px solid #333a45;padding:8px;background:#22262e;color:#eee}
-button{cursor:pointer;font-weight:600}button:hover{border-color:#e0a030}
-#detail{color:#c3cad4;min-height:60px}
+body{font-family:Segoe UI,Arial,sans-serif;color:#eee;background:transparent;user-select:none}
+[hidden]{display:none!important}
+main{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(0,0,0,.45)}
+.grids{display:flex;gap:18px;align-items:flex-start}
+.box{background:rgba(16,18,24,.95);border-radius:10px;padding:14px;max-height:72vh;overflow-y:auto}
+h2{font-size:15px;display:flex;justify-content:space-between;margin-bottom:8px}h2 small{color:#9aa}
+.grid{display:grid;grid-template-columns:repeat(5,86px);gap:6px}
+.slot{height:86px;background:#232733;border:1px solid #343a4a;border-radius:6px;position:relative;font-size:12px;display:flex;align-items:center;justify-content:center;text-align:center}
+.slot.sel{border-color:#f59e0b}
+.slot b{position:absolute;right:5px;bottom:3px;color:#f59e0b}
+.slot i{position:absolute;left:5px;top:3px;color:#778;font-style:normal;font-size:10px}
+.bar{display:flex;gap:8px}
+button{background:#f59e0b;color:#111;border:0;border-radius:6px;padding:8px 16px;font-weight:600;cursor:pointer}
+input{width:80px;background:#232733;border:1px solid #3a4052;color:#eee;padding:7px;border-radius:6px}
