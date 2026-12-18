@@ -1,0 +1,88 @@
+Config = {
+    Slots = 30, MaxWeight = 30000, HotbarSlots = 5,
+    StashSlots = 50, StashWeight = 100000,
+    DropDistance = 2.0, DropLifetime = 600, -- seconds
+    DropModel = 'prop_paper_bag_small', -- false draws a marker instead
+    Starter = { water = 3, bread = 3, bandage = 2 },
+    ImagePath = 'images/', -- or a web address ending in /
+    SaveInterval = 10, -- seconds between saving changed stashes
+    AutoDatabase = true, -- false: import sql/rsg-inventory.sql yourself
+    UseExpired = false, -- can items with 0 durability still be used
+    AllowPushToTalkWhileOpen = true,
+    PushToTalkControls = { 249 }, -- INPUT_PUSH_TO_TALK
+    WeaponWheel = false, -- false: weapons only come from the inventory
+    SearchJobs = { police = 0 }, -- job = minimum grade that may always search players
+    SearchDistance = 2.0,
+    HandsUpKey = 'H', -- '' leaves /handsup unbound
+    HotbarKey = 'Z', -- shows the hotbar
+    ReloadKey = 'R',
+    CashItem = 'money', -- the item that is the player's rsg-core cash; false turns this off (needs rsg-core 2.3.1)
+}
+
+-- Vehicle storage by GetVehicleType. Types not listed have none.
+Config.Trunk = {
+    automobile = { slots = 30, weight = 60000 },
+    bike = { slots = 5, weight = 10000 },
+    boat = { slots = 20, weight = 40000 },
+    trailer = { slots = 50, weight = 200000 },
+}
+Config.Glovebox = {
+    automobile = { slots = 5, weight = 5000 },
+    boat = { slots = 5, weight = 5000 },
+    heli = { slots = 5, weight = 5000 },
+    plane = { slots = 5, weight = 5000 },
+}
+Config.PersistVehicles = false -- true saves trunks and gloveboxes by plate
+Config.Dumpsters = { 'prop_dumpster_01a', 'prop_dumpster_02a', 'prop_dumpster_02b', 'prop_dumpster_3a', 'prop_dumpster_4a', 'prop_dumpster_4b' }
+Config.DumpsterSlots, Config.DumpsterWeight = 15, 100000
+
+-- Stashes opened with the inventory key at coords. owner = true gives each character its own.
+-- groups = { job = minimum grade }.
+Config.Stashes = {
+    policelocker = { label = 'Personal locker', coords = vector3(452.3, -991.4, 30.7), radius = 2.0, owner = true, slots = 70, weight = 70000, groups = { police = 0 } },
+    policeevidence = { label = 'Evidence', coords = vector3(458.97, -982.79, 30.68), radius = 2.0, slots = 100, weight = 500000, groups = { police = 1 } },
+    emslocker = { label = 'Personal locker', coords = vector3(301.3, -600.23, 43.28), radius = 2.0, owner = true, slots = 70, weight = 70000, groups = { ambulance = 0 } },
+}
+
+-- currency: 'cash', 'bank' or an item name. Item count = stock (nil is unlimited).
+Config.Shops = {
+    general = {
+        label = 'Shop', blip = { sprite = 59, colour = 69 }, currency = 'cash',
+        locations = { vector3(25.7, -1347.3, 29.49), vector3(-3038.71, 585.9, 7.9), vector3(-3241.47, 1001.14, 12.83), vector3(1728.66, 6414.16, 35.03),
+            vector3(1697.99, 4924.4, 42.06), vector3(1961.48, 3739.96, 32.34), vector3(547.79, 2671.79, 42.15), vector3(2679.25, 3280.12, 55.24),
+            vector3(2557.94, 382.05, 108.62), vector3(373.55, 325.56, 103.56) },
+        items = { { name = 'water', price = 5 }, { name = 'bread', price = 4 }, { name = 'bandage', price = 25 }, { name = 'backpack', price = 150 } },
+    },
+    tools = {
+        label = 'YouTool', blip = { sprite = 402, colour = 69 }, currency = 'cash',
+        locations = { vector3(2748.0, 3473.0, 55.67), vector3(342.99, -1298.26, 32.51) },
+        items = { { name = 'lockpick', price = 10 }, { name = 'phone', price = 300, count = 20 } },
+    },
+    ammunation = {
+        label = 'Ammu-Nation', blip = { sprite = 110, colour = 69 }, currency = 'cash',
+        locations = { vector3(-662.18, -934.961, 21.829), vector3(810.25, -2157.6, 29.62), vector3(1693.44, 3760.16, 34.71), vector3(-330.24, 6083.88, 31.45),
+            vector3(252.63, -50.0, 69.94), vector3(22.56, -1109.89, 29.8), vector3(2567.69, 294.38, 108.73), vector3(-1117.58, 2698.61, 18.55), vector3(842.44, -1033.42, 28.19) },
+        items = { { name = 'ammo_9', price = 5 }, { name = 'weapon_knife', price = 200 }, { name = 'weapon_bat', price = 100 },
+            { name = 'weapon_pistol', price = 1000 }, { name = 'at_flashlight', price = 150 } },
+    },
+    armory = {
+        label = 'Police Armory', currency = 'bank', groups = { police = 0 },
+        locations = { vector3(451.51, -979.44, 30.68) },
+        items = { { name = 'ammo_9', price = 2 }, { name = 'weapon_nightstick', price = 50 }, { name = 'weapon_flashlight', price = 50 },
+            { name = 'weapon_pistol', price = 250, metadata = { serial = 'POL' } }, { name = 'at_suppressor', price = 300, grade = 1 } },
+    },
+}
+Config.ShopDistance = 2.0
+
+-- Crafting benches. Ingredients are taken when crafting finishes; time is in ms per craft.
+Config.Crafting = {
+    workbench = {
+        label = 'Workbench', groups = nil, blip = { sprite = 566, colour = 47 },
+        locations = { vector3(1179.6, -3112.8, 6.03) },
+        recipes = {
+            { name = 'lockpick', count = 1, time = 3000, ingredients = { scrap = 2 } },
+            { name = 'bandage', count = 2, time = 2000, ingredients = { cloth = 2 } },
+        },
+    },
+}
+Config.CraftDistance = 2.0

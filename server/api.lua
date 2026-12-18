@@ -1,0 +1,306 @@
+-- Server exports for other resources. 'inv' is a player's server id or an inventory id such as 'policeevidence'.
+local list = Inventory.list
+local core = exports['rsg-core']
+local R = Inventory.resolve
+
+local function done(inv)
+    Inventory.changed(inv)
+    return true
+end
+
+-- Returns true, or false and a reason.
+exports('AddItem', function(inv, name, count, metadata, slot)
+    inv = R(inv)
+    if not inv then return false, 'invalid_inventory' end
+    if not Items[name] then return false, 'invalid_item' end
+    count = math.tointeger(count or 1)
+    if not Inventory.addItem(inv, name, count, metadata, math.tointeger(slot)) then return false, 'inventory_full' end
+    return done(inv)
+end)
+
+exports('RemoveItem', function(inv, name, count, metadata, slot)
+    inv = R(inv)
+    if not inv or not Container.remove(inv, name, math.tointeger(count or 1), metadata, math.tointeger(slot)) then return false end
+    return done(inv)
+end)
+
+exports('CanCarryItem', function(inv, name, count, metadata)
+    inv = R(inv)
+    return inv ~= nil and Inventory.canCarry(inv, name, math.tointeger(count or 1), metadata)
+end)
+
+exports('CanCarryWeight', function(inv, weight)
+    inv = R(inv)
+    return inv ~= nil and Container.weight(inv) + weight <= inv.maxWeight
+end)
+
+exports('GetItemCount', function(inv, name, metadata)
+    inv = R(inv)
+    return inv and Container.count(inv, name, metadata) or 0
+end)
+
+-- kind 'count' returns a number, 'slots' a list of { slot, name, count, metadata }. name may be a list of names.
+exports('Search', function(inv, kind, name, metadata)
+    inv = R(inv)
+    if not inv then return false end
+    local names = type(name) == 'table' and name or { name }
+    local out = {}
+    for _, n in ipairs(names) do
+        if kind == 'count' then out[n] = Container.count(inv, n, metadata)
+        else
+            out[n] = {}
+            for _, s in ipairs(Container.slotsWith(inv, n, metadata)) do
+                local it = inv.items[tostring(s)]
+                out[n][#out[n] + 1] = { slot = s, name = it.name, count = it.count, metadata = Container.copy(it.metadata) }
+            end
+        end
+    end
+    return type(name) == 'table' and out or out[name]
+end)
+
+exports('GetItem', function(inv, name, metadata)
+    inv = R(inv)
+    local def = Items[name]
+    if not inv or not def then return nil end
+    return { name = name, label = def.label, weight = def.weight, stack = def.stack, description = def.description, count = Container.count(inv, name, metadata) }
+end)
+
+exports('GetSlot', function(inv, slot)
+    inv = R(inv)
+    local it = inv and inv.items[tostring(slot)]
+    return it and { slot = slot, name = it.name, count = it.count, metadata = Container.copy(it.metadata), durability = Inventory.durability(it) } or nil
+end)
+
+exports('GetSlotsWithItem', function(inv, name, metadata)
+    inv = R(inv)
+    return inv and Container.slotsWith(inv, name, metadata) or {}
+end)
+
+exports('GetEmptySlot', function(inv)
+    inv = R(inv)
+    return inv and Container.firstEmpty(inv)
+end)
+
+exports('SetMetadata', function(inv, slot, metadata)
+    inv = R(inv)
+    local it = inv and inv.items[tostring(slot)]
+    if not it or (metadata ~= nil and type(metadata) ~= 'table') then return false end
+    it.metadata = (metadata and next(metadata)) and Container.copy(metadata) or nil
+    return done(inv)
+end)
+
+exports('SetDurability', function(inv, slot, value)
+    inv = R(inv)
+    local it = inv and inv.items[tostring(slot)]
+    if not it or type(value) ~= 'number' then return false end
+    it.metadata = it.metadata or {}
+    local def = Items[it.name]
+    value = math.max(0, math.min(100, value))
+    if def.degrade and it.metadata.expires then it.metadata.expires = os.time() + math.floor(def.degrade * 60 * value / 100)
+    else it.metadata.durability = value end
+    return done(inv)
+end)
+
+exports('SetMaxWeight', function(inv, weight)
+    inv = R(inv)
+    if not inv or type(weight) ~= 'number' then return false end
+    inv.maxWeight = weight
+    return done(inv)
+end)
+
+-- Refused if it would hide items in the slots being removed.
+exports('SetSlotCount', function(inv, slots)
+    inv = R(inv)
+    slots = math.tointeger(slots)
+    if not inv or not slots or slots < 1 then return false end
+    for i = slots + 1, inv.slots do if inv.items[tostring(i)] then return false end end
+    inv.slots = slots
+    return done(inv)
+end)
+
+exports('GetInventory', function(inv)
+    inv = R(inv)
+    if not inv then return nil end
+    local out = Inventory.export(inv)
+    out.items, out.weight, out.id = Container.copy(inv.items), Container.weight(inv), inv.id
+    return out
+end)
+
+exports('GetInventoryItems', function(inv)
+    inv = R(inv)
+    return inv and Container.copy(inv.items) or nil
+end)
+
+-- keep: an item name or list of names to leave alone.
+local function clear(inv, keep)
+    if type(keep) == 'string' then keep = { keep } end
+    local skip = {}
+    for _, n in ipairs(keep or {}) do skip[n] = true end
+    for k, it in pairs(inv.items) do if not skip[it.name] then inv.items[k] = nil end end
+    return done(inv)
+end
+exports('ClearInventory', function(inv, keep)
+    inv = R(inv)
+    return inv ~= nil and clear(inv, keep)
+end)
+
+exports('Items', function(name)
+    if name then return Items[name] end
+    return Items
+end)
+
+-- opts: { label, slots, weight, owner (true or a citizenid), groups = { job = grade }, coords, radius }.
+exports('RegisterStash', function(id, label, slots, weight, owner, groups, coords)
+    if type(id) ~= 'string' or #id > 40 then return false end
+    Inventory.registerStash(id, { label = label, slots = slots, weight = weight, owner = owner, groups = groups, coords = coords })
+    return true
+end)
+
+-- Not saved. Returns the id to open with ForceOpenInventory.
+exports('CreateTemporaryStash', function(opts)
+    opts = opts or {}
+    local id = 'temp:' .. Inventory.random(10)
+    local inv = Inventory.new(id, 'stash', opts.label or L('stash'), opts.slots or Config.StashSlots, opts.maxWeight or Config.StashWeight)
+    for _, it in ipairs(opts.items or {}) do Inventory.addItem(inv, it[1] or it.name, it[2] or it.count or 1, it[3] or it.metadata) end
+    return id
+end)
+
+-- Opens without checking access, distance or job. The caller has already checked.
+local function forceOpen(src, kind, id)
+    if not list[src] then return false end
+    Inventory.close(src)
+    local ok
+    if kind == 'player' then
+        id = tonumber(id)
+        ok = id and list[id] ~= nil
+        if ok then Inventory.setOpen(src, 'player', id, { admin = true }) end
+    elseif kind == 'shop' then
+        ok = Config.Shops[id] ~= nil
+        if ok then Inventory.setOpen(src, 'shop', id, { admin = true, data = Shops.view(id) }) end
+    else
+        ok = Inventory.openStash(src, id, true) and true
+    end
+    if not ok then return false end
+    Inventory.ui[src] = true
+    TriggerClientEvent('rsg-inventory:client:show', src, Inventory.view(src))
+    return true
+end
+exports('ForceOpenInventory', forceOpen)
+exports('OpenStash', function(src, id) return forceOpen(src, 'stash', id) end)
+
+-- Client export OpenInventory asks for this. Registered stashes are checked as usual.
+Callback.register('openStash', function(src, id)
+    if type(id) ~= 'string' or not Inventory.canAct(src) then return false end
+    Inventory.close(src)
+    if not Inventory.stashes[id] or not Inventory.openStash(src, id) then return false end
+    Inventory.ui[src] = true
+    return Inventory.view(src)
+end)
+
+exports('CloseInventory', function(src)
+    Inventory.close(src)
+    Inventory.ui[src] = nil
+    TriggerClientEvent('rsg-inventory:client:close', src)
+end)
+
+-- items: { { name, count, metadata }, ... }
+exports('CustomDrop', function(label, items, coords, slots, weight, bucket)
+    if type(coords) ~= 'vector3' then return false end
+    local inv = Inventory.createDrop(coords, bucket or 0, nil, slots, weight, label)
+    for _, it in ipairs(items or {}) do Inventory.addItem(inv, it[1] or it.name, it[2] or it.count or 1, it[3] or it.metadata) end
+    if not next(inv.items) then Inventory.removeDrop(inv.id) return false end
+    return inv.id
+end)
+
+exports('CreateUsableItem', function(name, fn)
+    if not Items[name] then return false end
+    Inventory.usable[name] = fn
+    return true
+end)
+
+-- Moves everything into a saved stash for the character, and back.
+local function confiscated(src)
+    local d = core:GetPlayerData(src)
+    return d and Inventory.load('confiscated:' .. d.citizenid, 'stash', L('confiscated'), Config.Slots, 1000000)
+end
+
+local function confiscate(src)
+    local inv, store = list[src], confiscated(src)
+    if not inv or not store then return false end
+    for k, it in pairs(inv.items) do
+        if Container.add(store, it.name, it.count, it.metadata) then inv.items[k] = nil end
+    end
+    Inventory.changed(store)
+    done(inv)
+    Inventory.commit(inv, store)
+    return true
+end
+exports('ConfiscateInventory', confiscate)
+
+local function giveBack(src)
+    local inv, store = list[src], confiscated(src)
+    if not inv or not store then return false end
+    for k, it in pairs(store.items) do
+        if Container.add(inv, it.name, it.count, it.metadata) then store.items[k] = nil end
+    end
+    Inventory.changed(store)
+    done(inv)
+    Inventory.commit(store, inv)
+    return true
+end
+exports('ReturnInventory', giveBack)
+
+-- Admin commands. Grant with "add_ace group.admin command allow" in server.cfg.
+local function reply(src, ok, usage)
+    local msg = ok and L('done') or L('usage', usage)
+    if src == 0 then print(msg) else TriggerClientEvent('rsg-core:client:notify', src, msg) end
+end
+
+local function adminLog(src, text) Inventory.log(src, '(admin) ' .. text) end
+
+RegisterCommand('giveitem', function(src, a)
+    local id, count = tonumber(a[1]), math.tointeger(tonumber(a[3] or 1))
+    local ok = id and list[id] and count and Inventory.addItem(list[id], a[2], count)
+    if ok then done(list[id]) adminLog(src, ('gave %sx %s to %s'):format(count, a[2], id)) end
+    reply(src, ok, '/giveitem [id] [item] [count]')
+end, true)
+
+RegisterCommand('removeitem', function(src, a)
+    local id, count = tonumber(a[1]), math.tointeger(tonumber(a[3] or 1))
+    local ok = id and list[id] and count and Container.remove(list[id], a[2], count)
+    if ok then done(list[id]) adminLog(src, ('removed %sx %s from %s'):format(count, a[2], id)) end
+    reply(src, ok, '/removeitem [id] [item] [count]')
+end, true)
+
+RegisterCommand('clearinv', function(src, a)
+    local id = tonumber(a[1])
+    local ok = id and list[id] and clear(list[id])
+    if ok then adminLog(src, 'cleared inventory of ' .. id) end
+    reply(src, ok, '/clearinv [id]')
+end, true)
+
+RegisterCommand('viewinv', function(src, a)
+    if src == 0 then return print('/viewinv can only be used in game') end
+    local ok = forceOpen(src, 'player', tonumber(a[1]))
+    if ok then adminLog(src, 'viewed inventory of ' .. a[1]) end
+    if not ok then reply(src, false, '/viewinv [id]') end
+end, true)
+
+RegisterCommand('takeinv', function(src, a)
+    local id = tonumber(a[1])
+    local ok = id and confiscate(id)
+    if ok then adminLog(src, 'confiscated inventory of ' .. id) end
+    reply(src, ok, '/takeinv [id]')
+end, true)
+
+RegisterCommand('returninv', function(src, a)
+    local id = tonumber(a[1])
+    local ok = id and giveBack(id)
+    if ok then adminLog(src, 'returned inventory of ' .. id) end
+    reply(src, ok, '/returninv [id]')
+end, true)
+
+RegisterCommand('saveinv', function(src)
+    Inventory.saveAll()
+    reply(src, true)
+end, true)

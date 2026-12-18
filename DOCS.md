@@ -1,31 +1,163 @@
-# rsg-inventory documentation
+# rsg-inventory documentation (2.2.0)
 
 > **For FiveM for GTA V Enhanced only.** Not tested on FiveM Legacy, and not for RedM.
 
 ## Overview
-Grid inventory with weight, stacks, split, hotbar, give, ground drops and stashes.
+Grid inventory with weight, stacks and per-slot metadata. It covers the hotbar, timed item use, decay and durability, weapons as items (ammo, serials, wear, attachments), shops, crafting benches, stashes (shared, job, personal and temporary), vehicle trunks and gloveboxes, dumpsters, bags, ground drops, giving, searching players, confiscation, hooks for other resources, admin commands and Discord logging.
+
+## Files
+| File | Purpose |
+| --- | --- |
+| `shared/config.lua` | Settings, stashes, shops, crafting benches, vehicle storage sizes |
+| `shared/items.lua` | Item definitions |
+| `server/container.lua` | Slot, stack, weight and metadata rules (no game calls) |
+| `server/main.lua` | Inventory registry, loading and saving, open inventories, drops, stashes |
+| `server/actions.lua` | UI actions: open, move, drop, use, give, search |
+| `server/weapons.lua` | Equip, ammo, reload, wear and attachments |
+| `server/shops.lua` | Shops and crafting |
+| `server/cash.lua` | Keeps the cash item and rsg-core cash in step |
+| `server/hooks.lua` | RegisterHook / RemoveHooks |
+| `server/api.lua` | Server exports and admin commands |
+| `server/database.lua` | Table definitions |
+| `client/*.lua` | Opening, keys, weapons, progress bar, drops, blips and markers |
 
 ## Configuration
-Settings and items: `shared/items.lua`. Keys: TAB opens, 1-5 uses the hotbar (rebindable in game settings).
+Settings: `shared/config.lua`. Keys (rebindable in the game's key settings): TAB opens, 1-5 use the hotbar, Z shows the hotbar, R reloads, H raises hands. `/search` searches the closest player.
+
+| Option | Default | Description |
+| --- | --- | --- |
+| `Slots`, `MaxWeight` | 30, 30000 | Player inventory size (weight in grams) |
+| `HotbarSlots` | 5 | Hotbar keys |
+| `StashSlots`, `StashWeight` | 50, 100000 | Default stash size |
+| `DropDistance`, `DropLifetime` | 2.0, 600 | Pick-up range and seconds before a drop vanishes |
+| `DropModel` | `prop_paper_bag_small` | Prop for drops; `false` draws a marker |
+| `ImagePath` | `images/` | Folder or web address for item images |
+| `SaveInterval` | 10 | Seconds between saving changed stashes |
+| `AutoDatabase` | true | Create the table on start |
+| `CashItem` | `money` | Item that mirrors rsg-core cash; `false` turns it off |
+| `UseExpired` | false | Allow using items at 0 durability |
+| `AllowPushToTalkWhileOpen` | true | Push-to-talk keeps working while the inventory is open |
+| `PushToTalkControls` | `{ 249 }` | Controls left enabled while open |
+| `WeaponWheel` | false | false: only inventory weapons can be held, and the weapon wheel is hidden |
+| `SearchJobs` | `{ police = 0 }` | Jobs that may always search players |
+| `HandsUpKey`, `HotbarKey`, `ReloadKey` | H, Z, R | Default keys |
+| `Trunk`, `Glovebox` | by vehicle type | Storage size per `GetVehicleType`; types not listed have none |
+| `PersistVehicles` | false | Save trunks and gloveboxes by plate |
+| `Dumpsters` | 6 models | Props that open a dumpster stash |
+| `Stashes`, `Shops`, `Crafting` | examples | See below |
+
+The crafting bench location in the default config is an example. Move it before going live.
+
+## Items
+`shared/items.lua`. Required: `label`, `weight` (grams), `stack`. Optional:
+- `description`, `image` (file name or web address)
+- `degrade`: minutes until durability reaches 0, counted from when the item was made
+- `use = { hunger, thirst, health, time, anim = { dict, clip, flag }, prop = { model, bone, pos, rot }, consume, event, serverEvent }`. `consume` is 1 by default (take one), 0 keeps the item, a fraction such as 0.1 takes 10% durability. `event` is a client event and `serverEvent` a server event; both receive the item.
+- `buttons = { { label = 'Read', event = 'my:client:read' } }`: extra right-click options that fire a client event with the slot.
+- `container = { slots, weight, whitelist, blacklist }`: a bag. Bags cannot hold other bags.
+- `weapon = { hash, ammo, clip, wear }`: a weapon. `ammo` is the ammo item, `clip` how much one reload loads, `wear` durability lost per shot.
+- `component = { hash, weapons = { weapon_pistol = true } }`: an attachment, used while holding a matching weapon.
+
+### Metadata
+Each slot is `{ name, count, metadata }`. Items only stack when their metadata matches. Keys the inventory understands: `label`, `description`, `image`, `weight` (per item), `durability`, `expires`, `serial`, `ammo`, `components`, `container`. Show your own keys in the tooltip with the client export `DisplayMetadata`.
 
 ## Item images
-Put a WebP file in `html/images` named after the item, such as `water.webp`. To use a different file name, add `image = 'name.webp'` to the item in `shared/items.lua`. Images are 96x96 with a transparent background by default, and are shown at 96x96. Items without an image show their label. Restart the resource after adding images.
+Put a WebP file in `html/images` named after the item, such as `water.webp`. To use a different file name, add `image = 'name.webp'` to the item. Images are 96x96 with a transparent background. Items without an image show their label. Restart the resource after adding images.
+
+## Stashes, shops and crafting
+Stand at the location and press the inventory key. The key also opens, in this order: the glovebox (in a vehicle), a nearby drop, a stash, a shop, a crafting bench, the trunk (standing at the back of an unlocked vehicle), a dumpster.
+- Stash: `{ label, coords, radius, slots, weight, owner, groups }`. `owner = true` gives every character its own copy. `groups = { police = 0 }` is job and minimum grade.
+- Shop: `{ label, blip, currency, groups, locations, items }`. `currency` is `cash`, `bank` or an item name. Each item is `{ name, price, count (stock), metadata, grade, currency }`. Stock resets on restart. A weapon with `metadata = { serial = 'POL' }` gets a serial starting with POL.
+- Crafting: `{ label, blip, groups, locations, recipes }`. Each recipe is `{ name, count, time (ms per craft), ingredients = { item = count } }`. Ingredients are taken when crafting finishes.
+
+## Cash item
+With `CashItem = 'money'` (needs rsg-core 2.3.1 or later), the player's rsg-core cash shows as an item. Putting it in a stash, dropping it, giving it or paying with it in a shop changes their cash, and `AddMoney`/`RemoveMoney` from any resource update the item. Bank money is not an item. Set `CashItem = false` to turn this off. Confiscating or clearing an inventory takes the cash with it.
+
+## Weapons
+Use a weapon item (hotbar or double click) to hold it, and again to put it away. Ammo lives in the weapon: use an ammo item or press R to load it from your inventory. Each shot lowers durability by `wear`; a broken weapon cannot be held. Attachments are items: use one while holding a matching weapon. Right click the weapon and choose Remove attachments to get them back. A held weapon is taken away if it leaves your inventory.
+
+## Controls and rules
+- Double click uses. Right click opens a menu. Ctrl+click moves to or from the other side, or buys one. Shift+drag moves half a stack. Type an amount first to move, buy, give or drop that many.
+- Timed use and crafting show a progress bar. X cancels.
+- Downed players cannot use, move, drop or give items.
+- Another inventory closes if the player moves away from it or changes routing bucket.
+- Players can be searched with `/search` if they are downed or have their hands up, or by anyone with a job in `SearchJobs`.
 
 ## API
-Server exports: `AddItem(src, name, count)`, `RemoveItem`, `GetItemCount(src, name)`, `OpenStash(src, id)` (check access before calling).
+### Server exports
+`inv` is a player's server id or an inventory id (such as `policeevidence` or a stash id from `CreateTemporaryStash`).
 
-Server event: `rsg-inventory:server:itemUsed (src, name, slot)`. Command (ace restricted): `/giveitem`.
+| Export | Returns |
+| --- | --- |
+| `AddItem(inv, name, count, metadata?, slot?)` | true, or false and a reason |
+| `RemoveItem(inv, name, count, metadata?, slot?)` | boolean |
+| `CanCarryItem(inv, name, count, metadata?)`, `CanCarryWeight(inv, grams)` | boolean |
+| `GetItemCount(inv, name, metadata?)` | number |
+| `Search(inv, 'count' or 'slots', name or names, metadata?)` | count, or list of `{ slot, name, count, metadata }` |
+| `GetItem(inv, name, metadata?)` | definition plus `count` |
+| `GetSlot(inv, slot)`, `GetSlotsWithItem(inv, name, metadata?)`, `GetEmptySlot(inv)` | slot data, list of slots, slot number |
+| `SetMetadata(inv, slot, metadata)`, `SetDurability(inv, slot, 0-100)` | boolean |
+| `SetMaxWeight(inv, grams)`, `SetSlotCount(inv, slots)` | boolean; `SetSlotCount` refuses to remove slots that hold items |
+| `GetInventory(inv)`, `GetInventoryItems(inv)` | copies |
+| `ClearInventory(inv, keep?)` | boolean; `keep` is an item name or list |
+| `Items(name?)` | item definitions |
+| `RegisterStash(id, label, slots, weight, owner?, groups?, coords?)` | boolean |
+| `CreateTemporaryStash({ label, slots, maxWeight, items })` | id (not saved) |
+| `ForceOpenInventory(src, 'stash' or 'player' or 'shop', id)` | boolean, no access checks |
+| `OpenStash(src, id)` | boolean, no access checks (check before calling) |
+| `CloseInventory(src)` | |
+| `CustomDrop(label, items, coords, slots?, weight?, bucket?)` | drop id |
+| `ConfiscateInventory(src)`, `ReturnInventory(src)` | boolean |
+| `CreateUsableItem(name, function(src, item) end)` | boolean |
+| `GetCurrentWeapon(src)` | `{ slot, name, metadata }` or nil |
+| `RegisterHook(event, function(payload) end, options?)` | hook id |
+| `RemoveHooks(id?)` | removes one hook, or all of the calling resource's |
+
+### Hooks
+Return `false` from a hook to cancel. Events and payloads:
+- `openInventory { source, inventoryId, inventoryType }`
+- `swapItems { source, fromInventory, toInventory, fromType, toType, fromSlot, toSlot, item, count }` (moves, drops and gives)
+- `buyItem { source, shop, item, count, price, currency }`
+- `craftItem { source, bench, item, count, recipe }`
+- `usingItem { source, inventoryId, item, slot }`
+- `createItem { inventoryId, item, count, metadata }`: return a table to replace the metadata.
+
+`options = { itemFilter = { water = true }, inventoryFilter = { '^police' } }` limits which actions the hook sees.
+
+```lua
+exports['rsg-inventory']:RegisterHook('swapItems', function(p)
+    if p.toType == 'drop' and p.item.name == 'phone' then return false end
+end, { itemFilter = { phone = true } })
+```
+
+### Client exports
+`GetPlayerItems()`, `GetItemCount(name, metadata?)`, `Search('count' or 'slots', name)`, `OpenInventory('stash' or 'shop' or 'crafting', id)`, `CloseInventory()`, `IsOpen()`, `GetCurrentWeapon()`, `DisplayMetadata(key, label)` or `DisplayMetadata({ key = label })`.
+
+### Events
+Server event `rsg-inventory:server:itemUsed (src, name, slot, metadata)` fires for every use.
+
+## Commands
+Restricted (grant with `add_ace group.admin command allow`): `/giveitem [id] [item] [count]`, `/removeitem [id] [item] [count]`, `/clearinv [id]`, `/viewinv [id]`, `/takeinv [id]`, `/returninv [id]`, `/saveinv`.
+Everyone: `/search`, `/handsup`, `/showhotbar`, `/reloadweapon`.
+
+## Logging
+Set `set rsg_inventory_webhook "https://discord.com/api/webhooks/..."` in server.cfg to log transfers, drops, gives, purchases, crafting, searches and admin commands. Use `set`, not `setr`, so clients never see it. Lines are sent in batches every 5 seconds.
+
+## Memory
+Stashes, bags and vehicle storage nobody has used for 10 minutes are unloaded once saved; empty unsaved ones (dumpsters, unsaved trunks) are dropped. They load again when next opened.
 
 ## Database
-`rsg_stashes` (player items are stored with the character)
+`rsg_stashes` holds stashes, personal stashes, bags, confiscated items and (with `PersistVehicles`) trunks and gloveboxes. Player items are stored with the character. The table is created on start; set `Config.AutoDatabase = false` to import `sql/rsg-inventory.sql` yourself.
+
+## Security
+Transfers between two saved inventories (player, stash, bag, another player) save both straight away, source first, so a server crash can lose an item but never double it. Weapons and bags never stack.
+The server checks every action: distance, routing bucket, job and grade, stock, money, weight, slots and timings for timed use. The client only reports ammo going down. Dumpsters cannot be checked against map props on the server, so a dumpster is a temporary stash where the player stands. `OpenStash` and `ForceOpenInventory` skip access checks, so the calling resource must check first.
 
 ## Languages
 en, de, el, es, fr, ja, nl, pl, pt-br, ro
 
 ## Known limitations
-Not yet run on a live Enhanced server. Item labels are not translated.
+Not yet run on a live Enhanced server. Item labels are not translated. Shop stock resets on restart. Throwable weapons (grenades) are not supported yet.
 
-## Controls and rules
-- Double click uses an item. Right click moves a stack to or from an open stash or drop. ESC or TAB closes.
-- Downed players cannot use, move, drop or give items.
-- A stash or drop closes if the player moves more than 5 m away from where it was opened.
+## Upgrading from 2.1
+Update rsg-core to 2.3.1 as well, for the cash item. Saved items keep working; old weapons get a serial the first time they are equipped. `OpenStash(src, id)` still works for stash ids you choose. `Config` moved to `shared/config.lua`.

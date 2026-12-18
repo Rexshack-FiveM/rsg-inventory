@@ -1,0 +1,99 @@
+-- The server says which weapon to hold; the client reports ammo going down.
+local current, reported, lastReport = nil, nil, 0
+local unarmed = GetHashKey('WEAPON_UNARMED')
+
+local function clear(ped)
+    RemoveAllPedWeapons(ped, true)
+    SetCurrentPedWeapon(ped, unarmed, true)
+end
+
+RegisterNetEvent('rsg-inventory:client:equip', function(w)
+    local ped, hash = PlayerPedId(), GetHashKey(w.hash)
+    clear(ped)
+    GiveWeaponToPed(ped, hash, w.ammo, false, true)
+    SetPedAmmo(ped, hash, w.ammo)
+    for _, c in ipairs(w.components) do GiveWeaponComponentToPed(ped, hash, GetHashKey(c)) end
+    SetCurrentPedWeapon(ped, hash, true)
+    current = { slot = w.slot, name = w.name, hash = hash, ammo = w.ammo }
+    reported = w.ammo
+end)
+
+local function disarm()
+    if not current then return end
+    current = nil
+    clear(PlayerPedId())
+end
+
+RegisterNetEvent('rsg-inventory:client:disarm', disarm)
+AddEventHandler('rsg-core:client:dataChanged', function(d) if not d then disarm() end end)
+RegisterNetEvent('rsg-inventory:client:ammo', function(ammo)
+    if not current then return end
+    local ped = PlayerPedId()
+    SetPedAmmo(ped, current.hash, ammo)
+    current.ammo, reported = ammo, ammo
+    MakePedReload(ped)
+end)
+RegisterNetEvent('rsg-inventory:client:component', function(hash, add)
+    if not current then return end
+    if add then GiveWeaponComponentToPed(PlayerPedId(), current.hash, GetHashKey(hash))
+    else RemoveWeaponComponentFromPed(PlayerPedId(), current.hash, GetHashKey(hash)) end
+end)
+
+-- wait = true sends it before returning, so a reload right after sees the right count.
+local function report(wait)
+    if not current or current.ammo == reported then return end
+    reported = current.ammo
+    lastReport = GetGameTimer()
+    local ammo = current.ammo
+    if wait then Callback.await('ammo', ammo) else CreateThread(function() Callback.await('ammo', ammo) end) end
+end
+
+RegisterCommand('reloadweapon', function()
+    if current and not Client.open and Client.ready() then
+        current.ammo = math.min(current.ammo, GetAmmoInPedWeapon(PlayerPedId(), current.hash))
+        report(true)
+        Callback.await('reload')
+    end
+end, false)
+RegisterKeyMapping('reloadweapon', L('reload'), 'keyboard', Config.ReloadKey)
+
+exports('GetCurrentWeapon', function()
+    return current and { slot = current.slot, name = current.name, ammo = current.ammo } or nil
+end)
+
+CreateThread(function()
+    local check = 0
+    while true do
+        if not Client.loggedIn() then
+            Wait(1000)
+        else
+            Wait(0)
+            -- Keep the game's weapon keys from firing alongside the hotbar.
+            for control = 157, 165 do DisableControlAction(0, control, true) end
+            if not Config.WeaponWheel then
+                DisableControlAction(0, 37, true)
+                HideHudComponentThisFrame(19)
+                HideHudComponentThisFrame(20)
+            end
+            local now = GetGameTimer()
+            if now > check then
+                check = now + 250
+                local ped = PlayerPedId()
+                if current then
+                    if IsEntityDead(ped) or not HasPedGotWeapon(ped, current.hash, false) then
+                        report()
+                        disarm()
+                        CreateThread(function() Callback.await('holster') end)
+                    else
+                        local ammo = GetAmmoInPedWeapon(ped, current.hash)
+                        if ammo < current.ammo then current.ammo = ammo end
+                        if current.ammo ~= reported and now - lastReport > 1000 then report() end
+                    end
+                elseif not Config.WeaponWheel and GetSelectedPedWeapon(ped) ~= unarmed then
+                    -- Weapons only come from the inventory.
+                    clear(ped)
+                end
+            end
+        end
+    end
+end)

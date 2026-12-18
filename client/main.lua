@@ -1,54 +1,214 @@
-local Drops, open = {}, false
+Client = { open = false, busy = false, drops = {} }
+local metaLabels = {}
 -- Cached: calling the export every frame would copy all the player data each time.
 local loggedIn = GetResourceState('rsg-core') == 'started' and exports['rsg-core']:GetPlayerData() ~= nil
 AddEventHandler('rsg-core:client:dataChanged', function(data) loggedIn = data ~= nil end)
+function Client.loggedIn() return loggedIn end
 
-local function labels()
+-- Only what the UI needs: no functions or vectors.
+local function defs()
     local t = {}
-    for name, def in pairs(Items) do t[name] = { label = def.label, weight = def.weight, stack = def.stack, image = def.image or (name .. '.webp') } end
+    for name, d in pairs(Items) do
+        local buttons
+        for i, b in ipairs(d.buttons or {}) do buttons = buttons or {} buttons[i] = b.label end
+        t[name] = { label = d.label, weight = d.weight, stack = d.stack, image = d.image or (name .. '.webp'), description = d.description,
+            degrade = d.degrade, usable = (d.use or d.weapon or d.component or d.container) and true or nil, weapon = d.weapon and true or nil,
+            container = d.container and true or nil, buttons = buttons }
+    end
     return t
 end
 
-local function show(data)
-    if not data then return end
-    open = true
-    SetNuiFocus(true, true)
-    SendNUIMessage({ action = 'open', data = data, items = labels(), locale = LocaleTable() })
+local function init()
+    SendNUIMessage({ action = 'init', items = defs(), locale = LocaleTable(), meta = metaLabels, imagePath = Config.ImagePath, hotbar = Config.HotbarSlots })
+end
+RegisterNUICallback('ready', function(_, cb) init() cb({}) end)
+
+-- Push-to-talk keeps working while the inventory has focus; every other game control is blocked.
+local uiFocus = false
+local function applyNuiFocus(enable)
+    if enable then
+        SetNuiFocus(true, true)
+        if Config.AllowPushToTalkWhileOpen then SetNuiFocusKeepInput(true) end
+    else
+        SetNuiFocusKeepInput(false)
+        SetNuiFocus(false, false)
+    end
 end
 
-local function nearestDrop()
-    local pos, best, dist = GetEntityCoords(PlayerPedId()), nil, Config.DropDistance
-    for id, coords in pairs(Drops) do
-        local d = #(pos - coords)
-        if d <= dist then best, dist = id, d end
+CreateThread(function()
+    while true do
+        -- Dying closes the inventory.
+        if Client.open and IsEntityDead(PlayerPedId()) then Client.close() end
+        if uiFocus and Config.AllowPushToTalkWhileOpen then
+            Wait(0)
+            DisableAllControlActions(0)
+            DisableAllControlActions(1)
+            DisableAllControlActions(2)
+            for _, c in ipairs(Config.PushToTalkControls) do
+                EnableControlAction(0, c, true)
+                EnableControlAction(1, c, true)
+                EnableControlAction(2, c, true)
+            end
+        else
+            Wait(250)
+        end
     end
-    return best
+end)
+
+local function show(data)
+    if not data or not data.player then return end
+    Client.open, uiFocus = true, true
+    applyNuiFocus(true)
+    SendNUIMessage({ action = 'open', data = data })
+end
+
+local function closed()
+    if not Client.open then return end
+    Client.open, uiFocus = false, false
+    applyNuiFocus(false)
+    TriggerServerEvent('rsg-inventory:server:close')
+    if Client.trunk then
+        SetVehicleDoorShut(Client.trunk, 5, false)
+        Client.trunk = nil
+    end
+end
+
+function Client.close()
+    if not Client.open then return end
+    SendNUIMessage({ action = 'close' })
+    closed()
 end
 
 local function ready()
-    return loggedIn and not IsEntityDead(PlayerPedId())
+    return loggedIn and not IsEntityDead(PlayerPedId()) and not IsPauseMenuActive() and not Client.busy
+end
+Client.ready = ready
+
+-- Picks what the inventory key opens next to the player inventory.
+local function trunkVehicle(pos)
+    for _, veh in ipairs(GetGamePool('CVehicle')) do
+        if #(pos - GetEntityCoords(veh)) < 6.0 and NetworkGetEntityIsNetworked(veh) then
+            local bone = GetEntityBoneIndexByName(veh, 'boot')
+            local at
+            if bone ~= -1 then at = GetWorldPositionOfEntityBone(veh, bone)
+            else
+                local min = GetModelDimensions(GetEntityModel(veh))
+                at = GetOffsetFromEntityInWorldCoords(veh, 0.0, min.y, 0.0)
+            end
+            if #(pos - at) <= 1.6 then return veh end
+        end
+    end
+end
+
+local function nearest(points, pos, dist)
+    for i, p in ipairs(points) do if #(pos - p) <= dist then return i end end
+end
+
+local function context()
+    local ped = PlayerPedId()
+    local pos = GetEntityCoords(ped)
+    if IsPedInAnyVehicle(ped, false) then return { kind = 'glovebox' } end
+    local drop = Client.nearestDrop(pos)
+    if drop then return { kind = 'drop', id = drop } end
+    for id, s in pairs(Config.Stashes) do
+        if s.coords and #(pos - s.coords) <= (s.radius or 2.0) then return { kind = 'stash', id = id } end
+    end
+    for key, shop in pairs(Config.Shops) do
+        local i = nearest(shop.locations, pos, Config.ShopDistance)
+        if i then return { kind = 'shop', id = key, index = i } end
+    end
+    for key, bench in pairs(Config.Crafting) do
+        local i = nearest(bench.locations, pos, Config.CraftDistance)
+        if i then return { kind = 'crafting', id = key, index = i } end
+    end
+    local veh = trunkVehicle(pos)
+    if veh then return { kind = 'trunk', netId = NetworkGetNetworkIdFromEntity(veh) } end
+    for _, model in ipairs(Config.Dumpsters) do
+        local obj = GetClosestObjectOfType(pos.x, pos.y, pos.z, 1.5, GetHashKey(model), false, false, false)
+        if obj ~= 0 then return { kind = 'dumpster', coords = GetEntityCoords(obj) } end
+    end
+    return {}
 end
 
 RegisterCommand('inventory', function()
-    if not open and ready() and not IsPauseMenuActive() then show(Callback.await('open', nearestDrop())) end
+    if not Client.open and ready() then show(Callback.await('open', context())) end
 end, false)
 RegisterKeyMapping('inventory', L('open_inventory'), 'keyboard', 'TAB')
 
+local function playerItems()
+    local d = exports['rsg-core']:GetPlayerData()
+    return d and d.items or {}
+end
+
+local function flashHotbar()
+    SendNUIMessage({ action = 'hotbar', items = playerItems() })
+end
+
 for i = 1, Config.HotbarSlots do
     RegisterCommand('hotbar' .. i, function()
-        if not open and ready() then Callback.await('use', i) end
+        if not Client.open and ready() then
+            Callback.await('use', i)
+            flashHotbar()
+        end
     end, false)
     RegisterKeyMapping('hotbar' .. i, L('hotbar') .. ' ' .. i, 'keyboard', tostring(i))
 end
 
-RegisterNetEvent('rsg-inventory:client:show', show)
-RegisterNetEvent('rsg-inventory:client:refresh', function(data)
-    if open then SendNUIMessage({ action = 'update', data = data }) end
+RegisterCommand('showhotbar', function() if not Client.open and loggedIn then flashHotbar() end end, false)
+RegisterKeyMapping('showhotbar', L('show_hotbar'), 'keyboard', Config.HotbarKey)
+
+RegisterCommand('search', function()
+    if not Client.open and ready() then show(Callback.await('search')) end
+end, false)
+
+-- Raised hands let other players search you.
+local handsUp = false
+RegisterCommand('handsup', function()
+    local ped = PlayerPedId()
+    if not loggedIn or IsEntityDead(ped) or IsPedInAnyVehicle(ped, false) then return end
+    handsUp = not handsUp
+    if handsUp then
+        RequestAnimDict('missminuteman_1ig_2')
+        local t = GetGameTimer() + 1000
+        while not HasAnimDictLoaded('missminuteman_1ig_2') and GetGameTimer() < t do Wait(0) end
+        TaskPlayAnim(ped, 'missminuteman_1ig_2', 'handsup_base', 8.0, 8.0, -1, 50, 0, false, false, false)
+    else
+        StopAnimTask(ped, 'missminuteman_1ig_2', 'handsup_base', 1.0)
+    end
+    LocalPlayer.state:set('handsup', handsUp, true)
+end, false)
+if Config.HandsUpKey ~= '' then RegisterKeyMapping('handsup', L('hands_up'), 'keyboard', Config.HandsUpKey) end
+
+CreateThread(function()
+    while true do
+        Wait(500)
+        -- Hands drop if the animation stops for any reason.
+        if handsUp and not IsEntityPlayingAnim(PlayerPedId(), 'missminuteman_1ig_2', 'handsup_base', 3) then
+            handsUp = false
+            LocalPlayer.state:set('handsup', false, true)
+        end
+    end
 end)
-RegisterNetEvent('rsg-inventory:client:drop', function(id, coords) Drops[id] = coords or nil end)
+
+RegisterNetEvent('rsg-inventory:client:show', show)
+RegisterNetEvent('rsg-inventory:client:close', Client.close)
+RegisterNetEvent('rsg-inventory:client:refresh', function(data)
+    if Client.open then SendNUIMessage({ action = 'update', data = data }) end
+end)
 RegisterNetEvent('rsg-inventory:client:heal', function(amount)
     local ped = PlayerPedId()
     SetEntityHealth(ped, math.min(GetEntityMaxHealth(ped), GetEntityHealth(ped) + amount))
+end)
+RegisterNetEvent('rsg-inventory:client:trunk', function(netId)
+    if not netId then
+        if Client.trunk then SetVehicleDoorShut(Client.trunk, 5, false) Client.trunk = nil end
+        return
+    end
+    local veh = NetToVeh(netId)
+    if veh ~= 0 then
+        SetVehicleDoorOpen(veh, 5, false, false)
+        Client.trunk = veh
+    end
 end)
 
 local function nearestPlayer()
@@ -62,37 +222,79 @@ local function nearestPlayer()
     return best
 end
 
-for _, name in ipairs({ 'move', 'drop', 'use', 'give' }) do
+for _, name in ipairs({ 'move', 'drop', 'use', 'give', 'detach' }) do
     RegisterNUICallback(name, function(data, cb)
         if name == 'give' then data.target = nearestPlayer() end
-        if name == 'use' then data = data.slot end
+        if name == 'use' or name == 'detach' then data = data.slot end
         cb({ data = Callback.await(name, data) })
     end)
 end
 
-RegisterNUICallback('close', function(_, cb)
-    open = false
-    SetNuiFocus(false, false)
-    TriggerServerEvent('rsg-inventory:server:close')
+RegisterNUICallback('craft', function(data, cb)
+    Callback.await('craft', data)
     cb({})
 end)
 
-CreateThread(function()
-    TriggerServerEvent('rsg-inventory:server:syncDrops')
-    while true do
-        local sleep = 1000
-        local pos = GetEntityCoords(PlayerPedId())
-        for _, c in pairs(Drops) do
-            if #(pos - c) < 15.0 then
-                sleep = 0
-                DrawMarker(20, c.x, c.y, c.z - 0.7, 0, 0, 0, 180.0, 0, 0, 0.25, 0.25, 0.25, 245, 158, 11, 180, true, true, 2, false, nil, nil, false)
-            end
+-- Custom item buttons fire the client event set in shared/items.lua.
+RegisterNUICallback('button', function(data, cb)
+    local items = playerItems()
+    local it = items[tostring(data.slot)]
+    local def = it and Items[it.name]
+    local b = def and def.buttons and def.buttons[tonumber(data.index)]
+    if b and b.event then TriggerEvent(b.event, { slot = tonumber(data.slot), name = it.name, count = it.count, metadata = it.metadata }) end
+    cb({})
+end)
+
+RegisterNUICallback('close', function(_, cb)
+    closed()
+    cb({})
+end)
+
+AddEventHandler('onResourceStop', function(res)
+    if res == GetCurrentResourceName() and uiFocus then applyNuiFocus(false) end
+end)
+
+-- Client exports.
+exports('GetPlayerItems', playerItems)
+exports('GetItemCount', function(name, metadata)
+    local n = 0
+    for _, it in pairs(playerItems()) do
+        local ok = it.name == name
+        if ok and type(metadata) == 'table' then
+            for k, v in pairs(metadata) do if not it.metadata or it.metadata[k] ~= v then ok = false end end
         end
-        -- Keep the game's weapon keys from firing alongside the hotbar.
-        if loggedIn then
-            sleep = 0
-            for control = 157, 165 do DisableControlAction(0, control, true) end
-        end
-        Wait(sleep)
+        if ok then n = n + it.count end
     end
+    return n
+end)
+exports('Search', function(kind, name)
+    local out, n = {}, 0
+    for slot, it in pairs(playerItems()) do
+        if it.name == name then
+            n = n + it.count
+            out[#out + 1] = { slot = tonumber(slot), name = it.name, count = it.count, metadata = it.metadata }
+        end
+    end
+    return kind == 'count' and n or out
+end)
+-- kind: 'stash' (registered stash id), 'shop' or 'crafting' (key; the player must be at one of its locations).
+exports('OpenInventory', function(kind, id)
+    if Client.open or not ready() then return false end
+    local data
+    if kind == 'stash' then data = Callback.await('openStash', id)
+    else
+        local cfg = kind == 'shop' and Config.Shops[id] or Config.Crafting[id]
+        local index = cfg and nearest(cfg.locations, GetEntityCoords(PlayerPedId()), kind == 'shop' and Config.ShopDistance or Config.CraftDistance)
+        if not index then return false end
+        data = Callback.await('open', { kind = kind, id = id, index = index })
+    end
+    show(data)
+    return data ~= false
+end)
+exports('CloseInventory', Client.close)
+exports('IsOpen', function() return Client.open end)
+-- Shows a metadata key in item tooltips: DisplayMetadata('plate', 'Plate') or DisplayMetadata({ plate = 'Plate' }).
+exports('DisplayMetadata', function(key, label)
+    if type(key) == 'table' then for k, v in pairs(key) do metaLabels[k] = v end else metaLabels[key] = label end
+    init()
 end)

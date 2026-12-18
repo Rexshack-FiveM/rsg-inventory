@@ -1,212 +1,354 @@
-local Inv, Open, Stashes, Drops, nextDrop = {}, {}, {}, {}, 0
+-- Every inventory lives in Inventory.list: players by server id, everything else by a string id.
+Inventory = { list = {}, open = {}, ui = {}, stashes = {}, pending = {} }
+local list, open = Inventory.list, Inventory.open
 local core = exports['rsg-core']
+local webhook = GetConvar('rsg_inventory_webhook', '')
+local nextDrop = 0
 
-MySQL.ready(function()
-    MySQL.query('CREATE TABLE IF NOT EXISTS rsg_stashes (id VARCHAR(60) NOT NULL PRIMARY KEY, items LONGTEXT NOT NULL)')
-end)
-
-local function container(slots, weight, items)
-    return { slots = slots, maxWeight = weight, items = items or {} }
+function Inventory.notify(src, key, ...)
+    TriggerClientEvent('rsg-core:client:notify', src, L(key, ...))
 end
 
--- json turns sparse numeric-looking keys into strings; arrays need converting back.
+-- Log lines are batched into one Discord message every few seconds to stay under Discord's rate limit.
+local logQueue = {}
+function Inventory.log(src, text)
+    if webhook == '' then return end
+    local who = src and src > 0 and ('%s (%s)'):format(GetPlayerName(src) or '?', src) or 'Server'
+    logQueue[#logQueue + 1] = ('**%s** %s'):format(who, text)
+end
+
+CreateThread(function()
+    while webhook ~= '' do
+        Wait(5000)
+        if #logQueue > 0 then
+            local lines, size = {}, 0
+            while logQueue[1] and size + #logQueue[1] < 1900 do
+                size = size + #logQueue[1] + 1
+                lines[#lines + 1] = table.remove(logQueue, 1)
+            end
+            if #lines == 0 then lines[1] = table.remove(logQueue, 1):sub(1, 1900) end
+            PerformHttpRequest(webhook, function() end, 'POST', json.encode({ username = 'rsg-inventory', content = table.concat(lines, '\n') }),
+                { ['Content-Type'] = 'application/json' })
+        end
+    end
+end)
+
+-- json turns numeric keys into strings and may drop holes; keep string keys and valid entries only.
+-- Items no longer in shared/items.lua are kept, so removing a definition never deletes saved items.
 local function normalise(items)
     local out = {}
-    for k, v in pairs(items or {}) do if v then out[tostring(k)] = v end end
+    for k, v in pairs(items or {}) do
+        if type(v) == 'table' and type(v.name) == 'string' and math.type(v.count) == 'integer' and v.count > 0 then out[tostring(k)] = v end
+    end
     return out
 end
 
+function Inventory.new(id, kind, label, slots, weight, items, extra)
+    local inv = { id = id, type = kind, label = label, slots = slots, maxWeight = weight, items = normalise(items), used = os.time() }
+    for k, v in pairs(extra or {}) do inv[k] = v end
+    list[id] = inv
+    return inv
+end
+
+-- Loads a saved inventory, or creates an empty one.
+function Inventory.load(id, kind, label, slots, weight, extra)
+    if list[id] then return list[id] end
+    local raw = MySQL.scalar.await('SELECT items FROM rsg_stashes WHERE id = ?', { id })
+    if list[id] then return list[id] end
+    extra = extra or {}
+    extra.persist = true
+    return Inventory.new(id, kind, label, slots, weight, raw and json.decode(raw), extra)
+end
+
+function Inventory.save(inv)
+    inv.dirty = nil
+    MySQL.update('INSERT INTO rsg_stashes (id, items) VALUES (?, ?) ON DUPLICATE KEY UPDATE items = VALUES(items)', { inv.id, json.encode(inv.items) })
+end
+
+local function stored(inv) return inv.type == 'player' or inv.persist end
+
+-- After a transfer between two saved inventories, save both now: the source first, then the destination.
+-- Player rows save through rsg-core. If the server dies between the two writes the item is lost, never doubled.
+function Inventory.commit(from, to)
+    if not stored(from) or not stored(to) then return end
+    for _, inv in ipairs({ from, to }) do
+        if inv.type == 'player' then core:Save(inv.id) elseif inv.dirty then Inventory.save(inv) end
+    end
+end
+
+function Inventory.saveAll()
+    for _, inv in pairs(list) do if inv.dirty then Inventory.save(inv) end end
+end
+
+local function viewed(id)
+    for _, o in pairs(open) do if o.id == id then return true end end
+    return false
+end
+
+-- Saves changed inventories, and frees ones nobody has used for 10 minutes (saved, or empty and unsaved).
+-- Drops are left alone; they expire on their own.
+CreateThread(function()
+    while true do
+        Wait(Config.SaveInterval * 1000)
+        Inventory.saveAll()
+        local now = os.time()
+        for id, inv in pairs(list) do
+            if type(id) == 'string' and inv.type ~= 'drop' and not inv.dirty and now - inv.used > 600
+                and (inv.persist or not next(inv.items)) and not viewed(id) then
+                list[id] = nil
+            end
+        end
+    end
+end)
+AddEventHandler('onResourceStop', function(res) if res == GetCurrentResourceName() then Inventory.saveAll() end end)
+
+-- Accepts a server id, an inventory id, or an inventory table.
+function Inventory.resolve(inv)
+    if type(inv) == 'table' then return inv end
+    local id = tonumber(inv) or inv
+    if list[id] then return list[id] end
+    local s = type(id) == 'string' and Inventory.stashes[id]
+    if s and not s.owner then return Inventory.load(id, 'stash', s.label, s.slots, s.weight) end
+end
+
+function Inventory.hasGroup(src, groups)
+    if not groups then return true end
+    if type(groups) == 'string' then groups = { [groups] = 0 } end
+    local d = core:GetPlayerData(src)
+    local min = d and groups[d.job.name]
+    return min ~= nil and (d.job.grade or 0) >= min
+end
+
+-- One container id or serial per item: weapons and bags never stack.
+for _, def in pairs(Items) do
+    if def.weapon or def.container then def.stack = 1 end
+end
+
+local chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ0123456789'
+local function random(n)
+    local s = ''
+    for _ = 1, n do local i = math.random(#chars) s = s .. chars:sub(i, i) end
+    return s
+end
+Inventory.random = random
+
+-- Fills in the metadata an item needs (serials, durability, decay, ammo).
+function Inventory.metadata(name, metadata)
+    local def = Items[name]
+    metadata = Container.copy(metadata) or {}
+    if def.weapon then
+        metadata.durability = metadata.durability or 100
+        metadata.components = metadata.components or {}
+        if def.weapon.ammo then metadata.ammo = metadata.ammo or 0 end
+        if not metadata.serial or #metadata.serial <= 3 then metadata.serial = (metadata.serial or '') .. random(9 - #(metadata.serial or '')) end
+    end
+    if def.degrade and not metadata.expires then metadata.expires = os.time() + def.degrade * 60 end
+    local consume = def.use and def.use.consume
+    if consume and consume > 0 and consume < 1 then metadata.durability = metadata.durability or 100 end
+    return next(metadata) and metadata or nil
+end
+
+-- Unique items (weapons, bags) are added one at a time so each gets its own metadata.
+local function unique(def) return def.stack == 1 and (def.weapon or def.container) end
+
+function Inventory.canCarry(inv, name, count, metadata)
+    local def = Items[name]
+    if not def or math.type(count) ~= 'integer' or count < 1 then return false end
+    if unique(def) then
+        local free = 0
+        for i = 1, inv.slots do if not inv.items[tostring(i)] then free = free + 1 end end
+        return free >= count and Container.weight(inv) + def.weight * count <= inv.maxWeight and (not inv.accepts or inv.accepts(name))
+    end
+    return Container.canAdd(inv, name, count, metadata and Inventory.metadata(name, metadata) or Inventory.metadata(name))
+end
+
+-- All or nothing. Returns the first slot used.
+function Inventory.addItem(inv, name, count, metadata, slot)
+    local def = Items[name]
+    if not def or not Inventory.canCarry(inv, name, count, metadata) then return false end
+    local hooked = Hooks.run('createItem', { inventoryId = inv.id, item = name, count = count, metadata = metadata })
+    if hooked == false then return false end
+    if type(hooked) == 'table' then metadata = hooked end
+    if unique(def) then
+        local first
+        for i = 1, count do
+            local s = Container.add(inv, name, 1, Inventory.metadata(name, metadata), i == 1 and slot and not inv.items[tostring(slot)] and slot or nil)
+            first = first or s
+        end
+        return first
+    end
+    metadata = Inventory.metadata(name, metadata)
+    return Container.add(inv, name, count, metadata, slot) or (slot and Container.add(inv, name, count, metadata))
+end
+
+-- Durability as a percentage, or nil if the item has none.
+function Inventory.durability(it)
+    local m, def = it.metadata, Items[it.name]
+    if not m then return nil end
+    if m.expires and def.degrade then return math.max(0, math.min(100, (m.expires - os.time()) / (def.degrade * 60) * 100)) end
+    return m.durability
+end
+
+local function export(inv)
+    return { id = type(inv.id) == 'string' and inv.id or nil, type = inv.type, label = inv.label, slots = inv.slots, maxWeight = inv.maxWeight, items = inv.items }
+end
+Inventory.export = export
+
+-- The open stash, drop or other inventory, closed once the player walks away or changes routing bucket.
+function Inventory.other(src)
+    local o = open[src]
+    if not o then return nil end
+    if not o.admin then
+        local at = o.coords
+        if o.entity then at = DoesEntityExist(o.entity) and GetEntityCoords(o.entity) or nil end
+        local ok = at and #(GetEntityCoords(GetPlayerPed(src)) - at) <= (o.dist or 5.0) and GetPlayerRoutingBucket(src) == o.bucket and (not o.check or o.check(src))
+        if not ok then Inventory.close(src) return nil end
+    end
+    if o.data then return o.data, o end
+    local inv = list[o.id]
+    if not inv then open[src] = nil return nil end
+    return inv, o
+end
+
+function Inventory.view(src)
+    local c, o = Inventory.other(src)
+    local w = Weapons.current(src)
+    return {
+        player = list[src] and export(list[src]), other = c and (o.data or export(c)), otherType = o and o.type or nil,
+        now = os.time(), weapon = w and Weapons.equipped[src].slot or nil,
+    }
+end
+
+function Inventory.refresh(src)
+    TriggerClientEvent('rsg-inventory:client:refresh', src, Inventory.view(src))
+end
+
+function Inventory.close(src)
+    local o = open[src]
+    open[src] = nil
+    if o and o.type == 'trunk' then TriggerClientEvent('rsg-inventory:client:trunk', src, false) end
+end
+
+-- coords: a vector3 the player must stay near, or entity to follow. check(src) is re-run on every action.
+function Inventory.setOpen(src, kind, id, opts)
+    opts = opts or {}
+    local o = { type = kind, id = id, coords = opts.coords, entity = opts.entity, dist = opts.dist, check = opts.check, data = opts.data, admin = opts.admin, slot = opts.slot, bucket = GetPlayerRoutingBucket(src) }
+    if not o.coords and not o.entity then o.coords = GetEntityCoords(GetPlayerPed(src)) end
+    open[src] = o
+    if list[id] then list[id].used = os.time() end
+    return o
+end
+
+-- Bags weigh their contents.
+local function updateBag(inv)
+    for who, o in pairs(open) do
+        if o.id == inv.id and o.slot and list[who] then
+            local it = list[who].items[tostring(o.slot)]
+            if it and it.metadata and it.metadata.container == inv.id then
+                it.metadata.weight = Items[it.name].weight + Container.weight(inv)
+                core:SetItems(who, list[who].items)
+            end
+        end
+    end
+end
+
+function Inventory.removeDrop(id)
+    list[id] = nil
+    for who, o in pairs(open) do
+        if o.id == id then open[who] = nil Inventory.refresh(who) end
+    end
+    TriggerClientEvent('rsg-inventory:client:drop', -1, id, false)
+end
+
+-- Persist, then redraw everyone looking at it. 'by' already gets the new view as a reply.
+function Inventory.changed(inv, by)
+    if inv.type == 'player' then
+        Cash.reconcile(inv)
+        core:SetItems(inv.id, inv.items)
+        Weapons.check(inv.id)
+    end
+    inv.used = os.time()
+    if inv.persist then inv.dirty = true end
+    if inv.type == 'container' then updateBag(inv) end
+    if inv.type == 'drop' and not next(inv.items) then return Inventory.removeDrop(inv.id) end
+    for who, o in pairs(open) do
+        if o.id == inv.id and who ~= by then Inventory.refresh(who) end
+    end
+    if inv.type == 'player' and inv.id ~= by and Inventory.ui[inv.id] then Inventory.refresh(inv.id) end
+end
+
+function Inventory.createDrop(coords, bucket, items, slots, weight, label)
+    nextDrop = nextDrop + 1
+    local id = 'drop:' .. nextDrop
+    local inv = Inventory.new(id, 'drop', label or L('drop'), slots or Config.Slots, weight or 1000000, items, { coords = coords, bucket = bucket or 0 })
+    TriggerClientEvent('rsg-inventory:client:drop', -1, id, coords)
+    SetTimeout(Config.DropLifetime * 1000, function() if list[id] == inv then Inventory.removeDrop(id) end end)
+    return inv
+end
+
+-- Loaded and not downed: required for anything that changes an inventory.
+function Inventory.canAct(src)
+    if not list[src] then return false end
+    local data = core:GetPlayerData(src)
+    return data ~= nil and not data.metadata.dead
+end
+
+function Inventory.registerStash(id, s)
+    Inventory.stashes[id] = { label = s.label or L('stash'), slots = s.slots or Config.StashSlots, weight = s.weight or Config.StashWeight,
+        owner = s.owner, groups = s.groups, coords = s.coords, radius = s.radius or 2.0 }
+end
+for id, s in pairs(Config.Stashes) do Inventory.registerStash(id, s) end
+
+-- Opens a registered stash after checking access. Personal stashes get the character's citizenid.
+function Inventory.openStash(src, id, force)
+    local s = Inventory.stashes[id]
+    if not s then
+        -- Unregistered ids are only opened by other resources, which check access themselves.
+        if not force or type(id) ~= 'string' or #id > 60 then return false end
+        local inv = list[id] or Inventory.load(id, 'stash', L('stash'), Config.StashSlots, Config.StashWeight)
+        Inventory.setOpen(src, inv.type, id)
+        return inv
+    end
+    if not force and not Inventory.hasGroup(src, s.groups) then return false end
+    local pos = GetEntityCoords(GetPlayerPed(src))
+    if not force and s.coords and #(pos - s.coords) > s.radius + 1.0 then return false end
+    local key = id
+    if s.owner then
+        local d = core:GetPlayerData(src)
+        key = ('%s:%s'):format(id, type(s.owner) == 'string' and s.owner or d.citizenid)
+    end
+    local inv = Inventory.load(key, 'stash', s.label, s.slots, s.weight)
+    if not force and Hooks.run('openInventory', { source = src, inventoryId = key, inventoryType = 'stash' }) == false then return false end
+    -- Forced opens are anchored where the player stands, so a script can open a stash from anywhere.
+    local anchor = not force and s.coords
+    Inventory.setOpen(src, 'stash', key, { coords = anchor or nil, dist = anchor and s.radius + 1.0 or nil })
+    return inv
+end
+
 local function loadPlayer(src, data)
-    Inv[src] = container(Config.Slots, Config.MaxWeight, normalise(data.items))
+    local inv = Inventory.new(src, 'player', GetPlayerName(src), Config.Slots, Config.MaxWeight, data.items, { owner = data.citizenid })
     if not data.metadata.starter then
-        for name, count in pairs(Config.Starter) do Container.add(Inv[src], name, count) end
+        for name, count in pairs(Config.Starter) do Inventory.addItem(inv, name, count) end
         core:SetMetadata(src, 'starter', true)
     end
-    core:SetItems(src, Inv[src].items)
+    core:SetItems(src, inv.items)
+    Cash.sync(src, data.money.cash)
 end
 
 AddEventHandler('rsg-core:server:playerLoaded', loadPlayer)
+AddEventHandler('rsg-core:server:playerUnloaded', function(src)
+    list[src], open[src], Inventory.ui[src], Inventory.pending[src] = nil, nil, nil, nil
+    Weapons.equipped[src] = nil
+end)
+AddEventHandler('playerDropped', function()
+    local src = source
+    open[src], Inventory.ui[src], Inventory.pending[src] = nil, nil, nil
+end)
 
-AddEventHandler('onResourceStart', function(res)
-    if res ~= GetCurrentResourceName() then return end
+MySQL.ready(function()
+    if Config.AutoDatabase and not EnsureDatabase() then return end
     for _, id in ipairs(GetPlayers()) do
         local data = core:GetPlayerData(tonumber(id))
         if data then loadPlayer(tonumber(id), data) end
     end
 end)
-
-local function saveStash(id)
-    MySQL.update('INSERT INTO rsg_stashes (id, items) VALUES (?, ?) ON DUPLICATE KEY UPDATE items = VALUES(items)',
-        { id, json.encode(Stashes[id].items) })
-end
-
-local function near(src, coords, dist)
-    return #(GetEntityCoords(GetPlayerPed(src)) - coords) <= (dist or 5.0)
-end
-
--- The open stash or drop, closed once the player walks away or changes routing bucket.
-local function other(src)
-    local o = Open[src]
-    if not o then return nil end
-    if not near(src, o.coords) or GetPlayerRoutingBucket(src) ~= o.bucket then
-        Open[src] = nil
-        return nil
-    end
-    if o.type == 'stash' then return Stashes[o.id], o end
-    return Drops[o.id], o
-end
-
-local function view(src)
-    local c, o = other(src)
-    return { player = Inv[src], other = c, otherType = o and o.type or nil }
-end
-
-local function openContainer(src, kind, id, coords)
-    Open[src] = { type = kind, id = id, coords = coords, bucket = GetPlayerRoutingBucket(src) }
-end
-
--- Loaded and not downed: required for anything that changes an inventory.
-local function canAct(src)
-    if not Inv[src] then return false end
-    local data = core:GetPlayerData(src)
-    return data ~= nil and not data.metadata.dead
-end
-
-local function notify(src, key)
-    TriggerClientEvent('rsg-core:client:notify', src, L(key))
-end
-
-local function removeDrop(id)
-    Drops[id] = nil
-    TriggerClientEvent('rsg-inventory:client:drop', -1, id, false)
-end
-
--- Persist, then redraw everyone looking at the same container.
-local function changed(src)
-    core:SetItems(src, Inv[src].items)
-    local c, o = other(src)
-    if o and o.type == 'stash' then saveStash(o.id) end
-    if c then
-        for who, w in pairs(Open) do
-            if w.type == o.type and w.id == o.id and who ~= src then TriggerClientEvent('rsg-inventory:client:refresh', who, view(who)) end
-        end
-        if o.type == 'drop' and not next(c.items) then removeDrop(o.id) end
-    end
-end
-
-local function createDrop(src, slot, count)
-    local item = Inv[src].items[tostring(slot)]
-    if not item then return false end
-    local name = item.name
-    if not Container.removeSlot(Inv[src], slot, count) then return false end
-    nextDrop = nextDrop + 1
-    local id, coords = nextDrop, GetEntityCoords(GetPlayerPed(src))
-    Drops[id] = container(Config.Slots, 1000000)
-    Drops[id].coords, Drops[id].bucket = coords, GetPlayerRoutingBucket(src)
-    Drops[id].items['1'] = { name = name, count = count }
-    TriggerClientEvent('rsg-inventory:client:drop', -1, id, coords)
-    SetTimeout(Config.DropLifetime * 1000, function() if Drops[id] then removeDrop(id) end end)
-    changed(src)
-    return true
-end
-
-Callback.register('open', function(src, dropId)
-    if not canAct(src) then return false end
-    Open[src] = nil
-    local drop = Drops[dropId]
-    if drop and drop.bucket == GetPlayerRoutingBucket(src) and near(src, drop.coords, Config.DropDistance + 1.0) then
-        openContainer(src, 'drop', dropId, drop.coords)
-    end
-    return view(src)
-end)
-
-Callback.register('move', function(src, d)
-    if type(d) ~= 'table' or not canAct(src) then return false end
-    local c = other(src)
-    local from = d.from == 'other' and c or (d.from == 'player' and Inv[src])
-    local to = d.to == 'other' and c or (d.to == 'player' and Inv[src])
-    if from and to and Container.move(from, math.tointeger(d.a), to, math.tointeger(d.b), math.tointeger(d.count)) then changed(src) end
-    return view(src)
-end)
-
-Callback.register('drop', function(src, d)
-    if type(d) ~= 'table' or not canAct(src) then return false end
-    createDrop(src, math.tointeger(d.slot), math.tointeger(d.count))
-    return view(src)
-end)
-
-Callback.register('use', function(src, slot)
-    slot = math.tointeger(slot)
-    local item = Inv[src] and slot and Inv[src].items[tostring(slot)]
-    local def = item and Items[item.name]
-    if not def or not canAct(src) then return false end
-    TriggerEvent('rsg-inventory:server:itemUsed', src, item.name, slot)
-    if not def.use then return view(src) end
-    if not Container.removeSlot(Inv[src], slot, 1) then return false end
-    if def.use.hunger then core:AddNeed(src, 'hunger', def.use.hunger) end
-    if def.use.thirst then core:AddNeed(src, 'thirst', def.use.thirst) end
-    if def.use.health then TriggerClientEvent('rsg-inventory:client:heal', src, def.use.health) end
-    changed(src)
-    return view(src)
-end)
-
-Callback.register('give', function(src, d)
-    if type(d) ~= 'table' or not canAct(src) then return false end
-    local target, slot, count = math.tointeger(d.target), math.tointeger(d.slot), math.tointeger(d.count)
-    local item = slot and Inv[src].items[tostring(slot)]
-    if not item or not count or count < 1 or count > item.count then return false end
-    if not target or target == src or not Inv[target]
-        or GetPlayerRoutingBucket(src) ~= GetPlayerRoutingBucket(target)
-        or #(GetEntityCoords(GetPlayerPed(src)) - GetEntityCoords(GetPlayerPed(target))) > 3.0 then
-        notify(src, 'nobody_near')
-    elseif not Container.add(Inv[target], item.name, count) then
-        notify(src, 'no_room')
-    else
-        Container.removeSlot(Inv[src], slot, count)
-        core:SetItems(target, Inv[target].items)
-        if Open[target] then TriggerClientEvent('rsg-inventory:client:refresh', target, view(target)) end
-        changed(src)
-    end
-    return view(src)
-end)
-
-RegisterNetEvent('rsg-inventory:server:close', function() Open[source] = nil end)
-
-AddEventHandler('rsg-core:server:playerUnloaded', function(src) Inv[src], Open[src] = nil, nil end)
-
-RegisterNetEvent('rsg-inventory:server:syncDrops', function()
-    for id, d in pairs(Drops) do TriggerClientEvent('rsg-inventory:client:drop', source, id, d.coords) end
-end)
-
--- Server exports for other resources.
-exports('AddItem', function(src, name, count)
-    if not Inv[src] or not Container.add(Inv[src], name, count) then return false end
-    core:SetItems(src, Inv[src].items)
-    return true
-end)
-exports('RemoveItem', function(src, name, count)
-    if not Inv[src] or not Container.remove(Inv[src], name, count) then return false end
-    core:SetItems(src, Inv[src].items)
-    return true
-end)
-exports('GetItemCount', function(src, name) return Inv[src] and Container.count(Inv[src], name) or 0 end)
-
--- Callers must check the player is allowed to open this stash.
-exports('OpenStash', function(src, id)
-    if not Inv[src] or type(id) ~= 'string' or #id > 60 then return false end
-    if not Stashes[id] then
-        local raw = MySQL.scalar.await('SELECT items FROM rsg_stashes WHERE id = ?', { id })
-        Stashes[id] = Stashes[id] or container(Config.StashSlots, Config.StashWeight, normalise(raw and json.decode(raw)))
-    end
-    openContainer(src, 'stash', id, GetEntityCoords(GetPlayerPed(src)))
-    TriggerClientEvent('rsg-inventory:client:show', src, view(src))
-    return true
-end)
-
-RegisterCommand('giveitem', function(src, a)
-    local id, count = tonumber(a[1]), math.tointeger(tonumber(a[3] or 1))
-    local ok = id and Inv[id] and count and Container.add(Inv[id], a[2], count)
-    if ok then core:SetItems(id, Inv[id].items) end
-    local msg = ok and L('done') or L('usage', '/giveitem [id] [item] [count]')
-    if src == 0 then print(msg) else TriggerClientEvent('rsg-core:client:notify', src, msg) end
-end, true)

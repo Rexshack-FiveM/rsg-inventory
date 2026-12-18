@@ -1,45 +1,99 @@
--- Pure container logic. A container is { slots, maxWeight, items = { ["1"] = { name, count } } }.
+-- Pure container logic. A container is { slots, maxWeight, items = { ["1"] = { name, count, metadata } } }.
 Container = {}
-
-function Container.weight(c)
-    local total = 0
-    for _, it in pairs(c.items) do total = total + (Items[it.name] and Items[it.name].weight or 0) * it.count end
-    return total
-end
 
 local function valid(n) return math.type(n) == 'integer' and n > 0 end
 
-function Container.count(c, name)
+local function equal(a, b)
+    if a == b then return true end
+    if type(a) ~= 'table' or type(b) ~= 'table' then return false end
+    for k, v in pairs(a) do if not equal(v, b[k]) then return false end end
+    for k in pairs(b) do if a[k] == nil then return false end end
+    return true
+end
+
+-- nil and {} are the same metadata.
+local function meta(m) return (m and next(m)) and m or nil end
+
+local function copy(t)
+    if type(t) ~= 'table' then return t end
+    local out = {}
+    for k, v in pairs(t) do out[k] = copy(v) end
+    return out
+end
+Container.copy = copy
+
+-- Every key in filter matches. A string filter is the same as { type = filter }.
+function Container.matches(it, name, filter)
+    if it.name ~= name then return false end
+    if filter == nil then return true end
+    if type(filter) ~= 'table' then filter = { type = filter } end
+    local m = it.metadata or {}
+    for k, v in pairs(filter) do if not equal(m[k], v) then return false end end
+    return true
+end
+
+function Container.unitWeight(it)
+    local m = it.metadata
+    if m and type(m.weight) == 'number' then return m.weight end
+    return Items[it.name] and Items[it.name].weight or 0
+end
+
+function Container.weight(c)
+    local total = 0
+    for _, it in pairs(c.items) do total = total + Container.unitWeight(it) * it.count end
+    return total
+end
+
+function Container.count(c, name, filter)
     local n = 0
-    for _, it in pairs(c.items) do if it.name == name then n = n + it.count end end
+    for _, it in pairs(c.items) do if Container.matches(it, name, filter) then n = n + it.count end end
     return n
 end
 
--- All or nothing.
-function Container.add(c, name, count)
-    local def = Items[name]
-    if not def or not valid(count) or Container.weight(c) + def.weight * count > c.maxWeight then return false end
-    local room = 0
-    for i = 1, c.slots do
+local function stackable(def, it, name, metadata)
+    return it.name == name and def.stack > 1 and equal(meta(it.metadata), meta(metadata))
+end
+
+-- How many of an item fit, by slots only.
+local function room(c, def, name, metadata, slot)
+    local n = 0
+    for i = slot or 1, slot or c.slots do
         local it = c.items[tostring(i)]
-        if not it then room = room + def.stack elseif it.name == name then room = room + math.max(0, def.stack - it.count) end
+        if not it then n = n + def.stack
+        elseif stackable(def, it, name, metadata) then n = n + math.max(0, def.stack - it.count) end
     end
-    if room < count then return false end
+    return n
+end
+
+function Container.canAdd(c, name, count, metadata, slot)
+    local def = Items[name]
+    if not def or not valid(count) or (slot and (not valid(slot) or slot > c.slots)) then return false end
+    local w = (metadata and type(metadata.weight) == 'number') and metadata.weight or def.weight
+    if Container.weight(c) + w * count > c.maxWeight then return false end
+    if c.accepts and not c.accepts(name) then return false end
+    return room(c, def, name, metadata, slot) >= count
+end
+
+-- All or nothing. Returns the first slot used.
+function Container.add(c, name, count, metadata, slot)
+    if not Container.canAdd(c, name, count, metadata, slot) then return false end
+    local def, first = Items[name], nil
+    metadata = meta(metadata)
     for pass = 1, 2 do
-        for i = 1, c.slots do
-            if count == 0 then return true end
+        for i = slot or 1, slot or c.slots do
+            if count == 0 then return first end
             local key = tostring(i)
             local it = c.items[key]
-            if pass == 1 and it and it.name == name then
+            if pass == 1 and it and stackable(def, it, name, metadata) then
                 local n = math.min(count, math.max(0, def.stack - it.count))
-                it.count, count = it.count + n, count - n
+                if n > 0 then it.count, count, first = it.count + n, count - n, first or i end
             elseif pass == 2 and not it then
                 local n = math.min(count, def.stack)
-                c.items[key], count = { name = name, count = n }, count - n
+                c.items[key], count, first = { name = name, count = n, metadata = copy(metadata) }, count - n, first or i
             end
         end
     end
-    return count == 0
+    return count == 0 and first
 end
 
 function Container.removeSlot(c, slot, count)
@@ -51,11 +105,17 @@ function Container.removeSlot(c, slot, count)
     return true
 end
 
-function Container.remove(c, name, count)
-    if not valid(count) or Container.count(c, name) < count then return false end
+-- From the last slot backwards, or from one slot.
+function Container.remove(c, name, count, filter, slot)
+    if not valid(count) then return false end
+    if slot then
+        local it = c.items[tostring(slot)]
+        return it ~= nil and Container.matches(it, name, filter) and Container.removeSlot(c, slot, count)
+    end
+    if Container.count(c, name, filter) < count then return false end
     for i = c.slots, 1, -1 do
         local it = c.items[tostring(i)]
-        if it and it.name == name then
+        if it and Container.matches(it, name, filter) then
             local n = math.min(count, it.count)
             Container.removeSlot(c, i, n)
             count = count - n
@@ -63,6 +123,19 @@ function Container.remove(c, name, count)
         end
     end
     return true
+end
+
+function Container.firstEmpty(c)
+    for i = 1, c.slots do if not c.items[tostring(i)] then return i end end
+end
+
+function Container.slotsWith(c, name, filter)
+    local out = {}
+    for i = 1, c.slots do
+        local it = c.items[tostring(i)]
+        if it and Container.matches(it, name, filter) then out[#out + 1] = i end
+    end
+    return out
 end
 
 -- Move, split, stack or swap, within or between containers.
@@ -73,19 +146,21 @@ function Container.move(from, a, to, b, count)
     local src, dst = from.items[ka], to.items[kb]
     if not src or count > src.count then return false end
     local def = Items[src.name]
-    if not def then return false end
-    if dst and dst.name ~= src.name then
+    if not def or (from ~= to and to.accepts and not to.accepts(src.name)) then return false end
+    if dst and not stackable(def, dst, src.name, src.metadata) then
         if count ~= src.count then return false end
         if from ~= to then
-            local delta = (Items[dst.name] and Items[dst.name].weight or 0) * dst.count - def.weight * src.count
+            if from.accepts and not from.accepts(dst.name) then return false end
+            local delta = Container.unitWeight(dst) * dst.count - Container.unitWeight(src) * src.count
             if Container.weight(from) + delta > from.maxWeight or Container.weight(to) - delta > to.maxWeight then return false end
         end
         from.items[ka], to.items[kb] = dst, src
         return true
     end
     if (dst and dst.count or 0) + count > def.stack then return false end
-    if from ~= to and Container.weight(to) + def.weight * count > to.maxWeight then return false end
-    if dst then dst.count = dst.count + count else to.items[kb] = { name = src.name, count = count } end
+    if from ~= to and Container.weight(to) + Container.unitWeight(src) * count > to.maxWeight then return false end
+    if dst then dst.count = dst.count + count
+    else to.items[kb] = { name = src.name, count = count, metadata = copy(src.metadata) } end
     Container.removeSlot(from, a, count)
     return true
 end

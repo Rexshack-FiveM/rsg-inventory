@@ -1,13 +1,29 @@
-Config = {
-    Slots = 30, MaxWeight = 30000, HotbarSlots = 5,
-    StashSlots = 50, StashWeight = 100000,
-    DropDistance = 2.0, DropLifetime = 600, -- seconds
-    Starter = { water = 3, bread = 3, bandage = 2 },
-}
+-- label, weight (grams), stack. Optional: description, image, degrade (minutes until durability is 0),
+-- use = { hunger, thirst, health, time (ms), anim = { dict, clip, flag }, prop = { model, bone, pos, rot },
+--         consume (1 = take one, 0 = keep, 0.1 = 10% durability), event (client), serverEvent },
+-- buttons = { { label, event } } (client events in the right click menu),
+-- container = { slots, weight, whitelist = { name = true }, blacklist = { name = true } },
+-- weapon = { hash, ammo (item), clip, wear (durability lost per shot) }, component = { hash, weapons = { name = true } }.
 Items = {
-    water   = { label = 'Water', weight = 500, stack = 10, use = { thirst = 30 } },
-    bread   = { label = 'Bread', weight = 200, stack = 10, use = { hunger = 25 } },
-    bandage = { label = 'Bandage', weight = 100, stack = 10, use = { health = 25 } },
-    phone   = { label = 'Phone', weight = 300, stack = 1 },
-    lockpick = { label = 'Lockpick', weight = 100, stack = 5 },
+    water    = { label = 'Water', weight = 500, stack = 10, description = 'Bottled spring water.',
+        use = { thirst = 30, time = 2500, anim = { 'mp_player_intdrink', 'loop_bottle', 49 }, prop = { model = 'prop_ld_flow_bottle', bone = 18905, pos = vector3(0.12, 0.008, 0.03), rot = vector3(240.0, -60.0, 0.0) } } },
+    bread    = { label = 'Bread', weight = 200, stack = 10, description = 'A fresh loaf.',
+        use = { hunger = 25, time = 2500, anim = { 'mp_player_inteat@burger', 'mp_player_int_eat_burger', 49 }, prop = { model = 'prop_cs_burger_01', bone = 18905, pos = vector3(0.13, 0.05, 0.02), rot = vector3(-50.0, 16.0, 60.0) } } },
+    bandage  = { label = 'Bandage', weight = 100, stack = 10, description = 'Stops the bleeding.',
+        use = { health = 25, time = 3000, anim = { 'missheistdockssetup1clipboard@idle_a', 'idle_a', 49 } } },
+    money    = { label = 'Cash', weight = 0, stack = 1000000000, description = 'Your cash. Moving it moves your money.' },
+    phone    = { label = 'Phone', weight = 300, stack = 1 },
+    lockpick = { label = 'Lockpick', weight = 100, stack = 5, description = 'Wears out with use.' },
+    scrap    = { label = 'Scrap metal', weight = 250, stack = 50 },
+    cloth    = { label = 'Cloth', weight = 50, stack = 50 },
+    backpack = { label = 'Backpack', weight = 500, stack = 1, description = 'Holds 10 more items.', container = { slots = 10, weight = 15000, blacklist = { backpack = true } } },
+
+    ammo_9   = { label = '9mm rounds', weight = 8, stack = 250, description = 'Pistol ammunition.' },
+    weapon_pistol     = { label = 'Pistol', weight = 1000, stack = 1, weapon = { hash = 'WEAPON_PISTOL', ammo = 'ammo_9', clip = 12, wear = 0.05 } },
+    weapon_knife      = { label = 'Knife', weight = 300, stack = 1, weapon = { hash = 'WEAPON_KNIFE' } },
+    weapon_bat        = { label = 'Bat', weight = 1000, stack = 1, weapon = { hash = 'WEAPON_BAT' } },
+    weapon_nightstick = { label = 'Nightstick', weight = 600, stack = 1, weapon = { hash = 'WEAPON_NIGHTSTICK' } },
+    weapon_flashlight = { label = 'Flashlight', weight = 500, stack = 1, weapon = { hash = 'WEAPON_FLASHLIGHT' } },
+    at_flashlight = { label = 'Pistol flashlight', weight = 120, stack = 5, component = { hash = 'COMPONENT_AT_PI_FLSH', weapons = { weapon_pistol = true } } },
+    at_suppressor = { label = 'Pistol suppressor', weight = 280, stack = 5, component = { hash = 'COMPONENT_AT_PI_SUPP_02', weapons = { weapon_pistol = true } } },
 }
