@@ -17,6 +17,8 @@ Items = {
     lockpick = { label = 'Lockpick', weight = 100, stack = 5, description = 'Wears out with use.' },
     scrap    = { label = 'Scrap metal', weight = 250, stack = 50 },
     cloth    = { label = 'Cloth', weight = 50, stack = 50 },
+    outfitbag = { label = 'Outfit bag', weight = 1000, stack = 1, description = 'Change into one of your saved outfits anywhere.',
+        use = { consume = 0, serverEvent = 'rsg-character:server:outfitBag' }, close = true },
     backpack = { label = 'Backpack', weight = 500, stack = 1, description = 'Holds 10 more items.', container = { slots = 10, weight = 15000, blacklist = { backpack = true } } },
 
     ammo_9   = { label = '9mm rounds', weight = 8, stack = 250, description = 'Pistol ammunition.' },
