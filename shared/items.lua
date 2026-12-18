@@ -1,6 +1,7 @@
 -- label, weight (grams), stack. Optional: description, image, degrade (minutes until durability is 0),
 -- use = { hunger, thirst, health, time (ms), anim = { dict, clip, flag }, prop = { model, bone, pos, rot },
 --         consume (1 = take one, 0 = keep, 0.1 = 10% durability), event (client), serverEvent },
+-- close (true/false: close the inventory when used; default Config.CloseOnUse),
 -- buttons = { { label, event } } (client events in the right click menu),
 -- container = { slots, weight, whitelist = { name = true }, blacklist = { name = true } },
 -- weapon = { hash, ammo (item), clip, wear (durability lost per shot) }, component = { hash, weapons = { name = true } }.

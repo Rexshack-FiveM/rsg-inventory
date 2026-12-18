@@ -7,6 +7,7 @@ Config = {
     ImagePath = 'images/', -- or a web address ending in /
     SaveInterval = 10, -- seconds between saving changed stashes
     AutoDatabase = true, -- false: import sql/rsg-inventory.sql yourself
+    CloseOnUse = true, -- close the inventory after using an item; an item's own close = false/true wins
     UseExpired = false, -- can items with 0 durability still be used
     AllowPushToTalkWhileOpen = true,
     PushToTalkControls = { 249 }, -- INPUT_PUSH_TO_TALK

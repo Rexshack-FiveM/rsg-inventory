@@ -226,7 +226,16 @@ for _, name in ipairs({ 'move', 'drop', 'use', 'give', 'detach' }) do
     RegisterNUICallback(name, function(data, cb)
         if name == 'give' then data.target = nearestPlayer() end
         if name == 'use' or name == 'detach' then data = data.slot end
-        cb({ data = Callback.await(name, data) })
+        local it = name == 'use' and playerItems()[tostring(data)]
+        local res = Callback.await(name, data)
+        cb({ data = res })
+        -- Bags open their own view, so they never close it.
+        local def = it and Items[it.name]
+        if res and def and not def.container then
+            local close = def.close
+            if close == nil then close = Config.CloseOnUse end
+            if close then Client.close() end
+        end
     end)
 end
 

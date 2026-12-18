@@ -35,6 +35,7 @@ Settings: `shared/config.lua`. Keys (rebindable in the game's key settings): TAB
 | `SaveInterval` | 10 | Seconds between saving changed stashes |
 | `AutoDatabase` | true | Create the table on start |
 | `CashItem` | `money` | Item that mirrors rsg-core cash; `false` turns it off |
+| `CloseOnUse` | true | Close the inventory after using an item (not bags); an item's `close = false` keeps it open |
 | `UseExpired` | false | Allow using items at 0 durability |
 | `AllowPushToTalkWhileOpen` | true | Push-to-talk keeps working while the inventory is open |
 | `PushToTalkControls` | `{ 249 }` | Controls left enabled while open |

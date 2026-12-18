@@ -4,7 +4,7 @@ const menu = document.getElementById('menu')
 const hotbar = document.getElementById('hotbar')
 const progress = document.getElementById('progress')
 let data, items = {}, locale = {}, meta = {}, imagePath = 'images/', hotbarSlots = 5
-let selected = null, drag = null, amount = '', openedAt = 0, hotbarTimer = null
+let selected = null, drag = null, dragged = false, ghost = null, amount = '', openedAt = 0, hotbarTimer = null
 const t = (k, ...a) => { let s = locale[k] || k; a.forEach(v => { s = s.replace(/%[sd]/, v) }); return s }
 const post = (name, body = {}) => fetch(`https://${GetParentResourceName()}/${name}`, {
   method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
@@ -129,7 +129,7 @@ function cell(side, slot, item, small) {
   const kind = side === 'other' ? otherType() : 'player'
   const active = selected === slot && side === 'player'
   const dur = item && kind !== 'shop' && kind !== 'crafting' ? durability(item) : null
-  const node = el('div', { className: 'slot' + (active ? ' sel' : '') + (side === 'player' && data?.weapon === slot ? ' eq' : ''), draggable: !!item && kind !== 'crafting' },
+  const node = el('div', { className: 'slot' + (active ? ' sel' : '') + (side === 'player' && data?.weapon === slot ? ' eq' : '') },
     side === 'player' && slot <= hotbarSlots && el('i', { textContent: slot }),
     item && icon(item),
     item && kind === 'shop' && el('em', { textContent: money(item) }),
@@ -139,17 +139,11 @@ function cell(side, slot, item, small) {
   node.onmouseenter = e => { if (item) showTip(e, side, item) }
   node.onmousemove = e => { if (!tip.hidden) moveTip(e) }
   node.onmouseleave = () => { tip.hidden = true }
-  node.ondragstart = () => { tip.hidden = true; drag = { side, slot, item } }
-  node.ondragover = e => e.preventDefault()
-  node.ondrop = e => {
-    e.preventDefault()
-    const d = drag
-    drag = null
-    if (!d || (side === 'other' && isStore())) return
-    if (d.side === 'other' && otherType() === 'shop') return side === 'player' && buy(d.slot, d.item, slot)
-    act('move', { from: d.side, a: d.slot, to: side, b: slot, count: count(d.item, e.shiftKey) })
-  }
+  node.dataset.side = side
+  node.dataset.slot = slot
+  node.onmousedown = e => { if (e.button === 0 && item && kind !== 'crafting') drag = { side, slot, item, x: e.clientX, y: e.clientY, moving: false } }
   node.onclick = e => {
+    if (dragged) { dragged = false; return }
     if (!item) { selected = null; return render() }
     if (e.ctrlKey) return quickMove(side, slot, item, e.shiftKey)
     if (side === 'other' && otherType() === 'crafting') return craft(slot)
@@ -183,8 +177,7 @@ function render() {
   const button = (text, fn) => el('button', { textContent: text, onclick: () => { if (selected) fn() } })
   const dropZone = el('button', { textContent: t('drop'),
     onclick: () => { if (selected) act('drop', { slot: selected, count: count(item) }) },
-    ondragover: e => e.preventDefault(),
-    ondrop: e => { e.preventDefault(); if (drag?.side === 'player') act('drop', { slot: drag.slot, count: count(drag.item, e.shiftKey) }); drag = null } })
+    id: 'dropzone' })
   const otherTitle = data.other && (data.other.label || t(otherType()))
   app.replaceChildren(
     el('div', { className: 'grids' }, grid('player', t('inventory')), data.other && grid('other', otherTitle)),
@@ -217,7 +210,41 @@ function showProgress(m) {
   bar.style.width = '100%'
 }
 
-function hide() { app.hidden = true; tip.hidden = true; menu.hidden = true; selected = null; amount = '' }
+// Mouse-based drag: HTML drag and drop does not work in game while the game also receives input.
+document.addEventListener('mousemove', e => {
+  if (!drag) return
+  if (!drag.moving) {
+    if (Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y) < 5) return
+    drag.moving = true
+    tip.hidden = true
+    ghost = el('div', { className: 'ghost' }, icon(drag.item))
+    document.body.append(ghost)
+  }
+  ghost.style.left = e.clientX - 40 + 'px'
+  ghost.style.top = e.clientY - 40 + 'px'
+})
+document.addEventListener('mouseup', e => {
+  const d = drag
+  drag = null
+  if (!d || !d.moving) return
+  ghost?.remove()
+  ghost = null
+  dragged = true
+  setTimeout(() => { dragged = false }, 0)
+  const under = document.elementFromPoint(e.clientX, e.clientY)
+  if (under?.closest('#dropzone')) {
+    if (d.side === 'player') act('drop', { slot: d.slot, count: count(d.item, e.shiftKey) })
+    return
+  }
+  const target = under?.closest('.slot[data-side]')
+  if (!target || app.hidden) return
+  const side = target.dataset.side, slot = parseInt(target.dataset.slot, 10)
+  if (side === 'other' && isStore()) return
+  if (d.side === 'other' && otherType() === 'shop') return side === 'player' && buy(d.slot, d.item, slot)
+  act('move', { from: d.side, a: d.slot, to: side, b: slot, count: count(d.item, e.shiftKey) })
+})
+
+function hide() { drag = null; ghost?.remove(); ghost = null; app.hidden = true; tip.hidden = true; menu.hidden = true; selected = null; amount = '' }
 function close() { hide(); post('close') }
 document.addEventListener('click', e => { if (!menu.contains(e.target)) menu.hidden = true })
 document.addEventListener('contextmenu', e => e.preventDefault())
