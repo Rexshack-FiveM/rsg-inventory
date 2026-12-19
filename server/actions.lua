@@ -131,7 +131,7 @@ Callback.register('move', function(src, d)
         if to ~= from then
             Inventory.changed(to, src)
             Inventory.commit(from, to)
-            Inventory.log(src, ('moved %dx %s from %s to %s'):format(count, item.name, from.id, to.id))
+            Inventory.log(src, 'move', 'Item moved', { { 'Item', item.name }, { 'Count', count }, { 'From', from.id }, { 'To', to.id } }, { count = count })
         end
     end
     return view(src)
@@ -166,7 +166,7 @@ Callback.register('drop', function(src, d)
     Container.add(target, name, count, metadata)
     Inventory.changed(inv, src)
     Inventory.changed(target, src)
-    Inventory.log(src, ('dropped %dx %s'):format(count, name))
+    Inventory.log(src, 'drop', 'Item dropped', { { 'Item', name }, { 'Count', count } }, { count = count })
     return view(src)
 end)
 
@@ -302,7 +302,7 @@ Callback.register('give', function(src, d)
         Inventory.changed(inv, src)
         Inventory.commit(inv, list[target])
         Inventory.notify(target, 'received', count, Items[name].label)
-        Inventory.log(src, ('gave %dx %s to %s (%s)'):format(count, name, GetPlayerName(target) or '?', target))
+        Inventory.log(src, 'give', 'Item given', { { 'Item', name }, { 'Count', count } }, { target = target, count = count })
     end
     return view(src)
 end)
@@ -335,7 +335,7 @@ Callback.register('search', function(src)
     Inventory.ui[src] = true
     Inventory.setOpen(src, 'player', best, { entity = GetPlayerPed(best), dist = Config.SearchDistance + 1.5, check = allowed })
     Inventory.notify(best, 'being_searched')
-    Inventory.log(src, ('searched %s (%s)'):format(GetPlayerName(best) or '?', best))
+    Inventory.log(src, 'search', 'Player searched', {}, { target = best })
     return view(src)
 end)
 

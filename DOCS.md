@@ -1,4 +1,4 @@
-# rsg-inventory documentation (2.3.0)
+# rsg-inventory documentation (2.4.0)
 
 > **For FiveM for GTA V Enhanced only.** Not tested on FiveM Legacy, and not for RedM.
 
@@ -154,7 +154,7 @@ Restricted (grant with `add_ace group.admin command allow`): `/giveitem [id] [it
 Everyone: `/search`, `/handsup`, `/showhotbar`, `/reloadweapon`.
 
 ## Logging
-Set `set rsg_inventory_webhook "https://discord.com/api/webhooks/..."` in server.cfg to log transfers, drops, gives, purchases, crafting, searches and admin commands. Use `set`, not `setr`, so clients never see it. Lines are sent in batches every 5 seconds.
+Logs go through the shared webhook system of rsg-core, channel `inventory`. Set `set rsg_webhook_inventory "https://discord.com/api/webhooks/..."` (or the default `set rsg_webhook`) in server.cfg; the old `rsg_inventory_webhook` still works. Use `set`, not `setr`, so clients never see it. Entries are embeds for item moves between inventories, drops, gives, searches, purchases, crafting and admin commands. Moving, dropping, giving, buying or crafting `Config.LogAlertCount` (default 100) or more at once gets the warning colour. Use `/webhooktest inventory` to check it.
 
 ## Memory
 Stashes, bags and vehicle storage nobody has used for 10 minutes are unloaded once saved; empty unsaved ones (dumpsters, unsaved trunks) are dropped. They load again when next opened.

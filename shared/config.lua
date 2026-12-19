@@ -89,3 +89,4 @@ Config.Crafting = {
     },
 }
 Config.CraftDistance = 2.0
+Config.LogAlertCount = 100 -- Discord log: moving, dropping, giving, buying or crafting this many at once is marked as a warning

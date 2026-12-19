@@ -2,36 +2,21 @@
 Inventory = { list = {}, open = {}, ui = {}, stashes = {}, pending = {} }
 local list, open = Inventory.list, Inventory.open
 local core = exports['rsg-core']
-local webhook = GetConvar('rsg_inventory_webhook', '')
 local nextDrop = 0
 
 function Inventory.notify(src, key, ...)
     TriggerClientEvent('rsg-core:client:notify', src, L(key, ...))
 end
 
--- Log lines are batched into one Discord message every few seconds to stay under Discord's rate limit.
-local logQueue = {}
-function Inventory.log(src, text)
-    if webhook == '' then return end
-    local who = src and src > 0 and ('%s (%s)'):format(GetPlayerName(src) or '?', src) or 'Server'
-    logQueue[#logQueue + 1] = ('**%s** %s'):format(who, text)
+-- Logs to Discord through rsg-core (channel "inventory"). fields: list of { name, value }.
+-- o.target: another player involved. o.count: amounts of Config.LogAlertCount or more are marked as a warning.
+function Inventory.log(src, event, title, fields, o)
+    o = o or {}
+    local list = {}
+    for _, f in ipairs(fields or {}) do list[#list + 1] = { name = f[1], value = tostring(f[2]) } end
+    local level = o.level or ((o.count or 0) >= Config.LogAlertCount and 'warn') or 'info'
+    exports['rsg-core']:Log('inventory', event, { src = src and src > 0 and src or nil, target = o.target, title = title, text = o.text, level = level, fields = list })
 end
-
-CreateThread(function()
-    while webhook ~= '' do
-        Wait(5000)
-        if #logQueue > 0 then
-            local lines, size = {}, 0
-            while logQueue[1] and size + #logQueue[1] < 1900 do
-                size = size + #logQueue[1] + 1
-                lines[#lines + 1] = table.remove(logQueue, 1)
-            end
-            if #lines == 0 then lines[1] = table.remove(logQueue, 1):sub(1, 1900) end
-            PerformHttpRequest(webhook, function() end, 'POST', json.encode({ username = 'rsg-inventory', content = table.concat(lines, '\n'), allowed_mentions = { parse = {} } }),
-                { ['Content-Type'] = 'application/json' })
-        end
-    end
-end)
 
 -- json turns numeric keys into strings and may drop holes; keep string keys and valid entries only.
 -- Items with no definition any more are kept, so deleting a definition never deletes saved items.

@@ -256,7 +256,7 @@ local function reply(src, ok, usage)
     if src == 0 then print(msg) else TriggerClientEvent('rsg-core:client:notify', src, msg) end
 end
 
-local function adminLog(src, text) Inventory.log(src, '(admin) ' .. text) end
+local function adminLog(src, text) Inventory.log(src, 'admin', 'Admin inventory command', {}, { text = text, level = 'admin' }) end
 
 RegisterCommand('giveitem', function(src, a)
     local id, count = tonumber(a[1]), math.tointeger(tonumber(a[3] or 1))

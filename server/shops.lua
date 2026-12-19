@@ -69,7 +69,7 @@ function Shops.buy(src, o, index, slot, count)
     end
     if left then stock[o.id][index] = left - count end
     Inventory.changed(inv, src)
-    Inventory.log(src, ('bought %dx %s for %d %s at %s'):format(count, entry.name, price, currency, o.id))
+    Inventory.log(src, 'buy', 'Shop purchase', { { 'Item', entry.name }, { 'Count', count }, { 'Price', price .. ' ' .. currency }, { 'Shop', o.id } }, { count = count })
     local fresh = shopView(o.id)
     for who, w in pairs(open) do
         if w.type == 'shop' and w.id == o.id then
@@ -138,5 +138,5 @@ function Crafting.finish(src, p)
         return Inventory.notify(src, 'no_room_self')
     end
     Inventory.changed(inv, src)
-    Inventory.log(src, ('crafted %dx %s at %s'):format(made, recipe.name, p.bench))
+    Inventory.log(src, 'craft', 'Item crafted', { { 'Item', recipe.name }, { 'Count', made }, { 'Bench', p.bench } }, { count = made })
 end
