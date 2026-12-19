@@ -49,6 +49,7 @@ local function validate(name, def)
     if def.description ~= nil and not text(def.description, 1000) then return nil, 'description must be text (up to 1000 characters)' end
     if def.image ~= nil and not text(def.image, 200) then return nil, 'image must be text (up to 200 characters)' end
     if def.degrade ~= nil and not int(def.degrade, 1) then return nil, 'degrade must be a whole number of minutes' end
+    if def.category ~= nil and (not text(def.category, 40) or not def.category:match('^[%w_%-]+$')) then return nil, 'category must be letters, digits, _ or - (up to 40)' end
     if def.use ~= nil and type(def.use) ~= 'table' then return nil, 'use must be a table' end
     if def.buttons ~= nil and type(def.buttons) ~= 'table' then return nil, 'buttons must be a list' end
     if def.close ~= nil and type(def.close) ~= 'boolean' then return nil, 'close must be true or false' end

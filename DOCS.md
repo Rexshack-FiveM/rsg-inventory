@@ -61,6 +61,7 @@ Other resources can use the `AddItemDefinition`, `RemoveItemDefinition` and `Rel
 
 A definition has these fields. Required: `label`, `weight` (grams), `stack`. Optional:
 - `description`, `image` (file name or web address)
+- `category` (optional, letters, digits, `_` or `-`; used by the rsg-admin item list, stored in the item data)
 - `degrade`: minutes until durability reaches 0, counted from when the item was made
 - `use = { hunger, thirst, health, time, anim = { dict, clip, flag }, prop = { model, bone, pos, rot }, consume, event, serverEvent }`. `consume` is 1 by default (take one), 0 keeps the item, a fraction such as 0.1 takes 10% durability. `event` is a client event and `serverEvent` a server event; both receive the item.
 - `buttons = { { label = 'Read', event = 'my:client:read' } }`: extra right-click options that fire a client event with the slot.
