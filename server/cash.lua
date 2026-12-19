@@ -28,7 +28,7 @@ function Cash.reconcile(inv)
     if delta == 0 then return end
     last[inv.id] = now
     -- The item count is never above the cash (sync only ever falls short), so removing can't fail.
-    if delta > 0 then core:AddMoney(inv.id, 'cash', delta) else core:RemoveMoney(inv.id, 'cash', -delta) end
+    if delta > 0 then core:AddMoney(inv.id, 'cash', delta, 'transfer:inventory') else core:RemoveMoney(inv.id, 'cash', -delta, 'transfer:inventory') end
 end
 
 AddEventHandler('rsg-core:server:moneyChanged', function(src, account, balance)

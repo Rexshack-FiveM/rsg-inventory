@@ -17,8 +17,11 @@ local function shopView(key)
     local shop, items = Config.Shops[key], {}
     for i, it in ipairs(shop.items) do
         if Items[it.name] then
-            items[tostring(i)] = { name = it.name, count = stock[key][i] or 1, unlimited = stock[key][i] == nil, price = it.price,
-                currency = it.currency or shop.currency or 'cash', metadata = it.metadata, grade = it.grade }
+            local currency = it.currency or shop.currency or 'cash'
+            -- Prices in money follow the economy (multipliers, demand, sales tax). Items used as currency stay as they are.
+            local shown = (currency == 'cash' or currency == 'bank') and Economy.Price('shop', it.price, it.name) or it.price
+            items[tostring(i)] = { name = it.name, count = stock[key][i] or 1, unlimited = stock[key][i] == nil, price = shown,
+                currency = currency, metadata = it.metadata, grade = it.grade }
         end
     end
     return { type = 'shop', id = key, label = shop.label, slots = #shop.items, maxWeight = 0, items = items }
@@ -35,15 +38,15 @@ function Shops.open(src, key, index)
     Inventory.setOpen(src, 'shop', key, { coords = loc, dist = Config.ShopDistance + 1.5, data = shopView(key) })
 end
 
-local function pay(src, inv, currency, amount)
+local function pay(src, inv, currency, amount, reason)
     if amount == 0 then return true end
-    if currency == 'cash' or currency == 'bank' then return core:RemoveMoney(src, currency, amount) end
+    if currency == 'cash' or currency == 'bank' then return core:RemoveMoney(src, currency, amount, reason) end
     return Container.remove(inv, currency, amount)
 end
 
 local function refund(src, inv, currency, amount)
     if amount == 0 then return end
-    if currency == 'cash' or currency == 'bank' then core:AddMoney(src, currency, amount)
+    if currency == 'cash' or currency == 'bank' then core:AddMoney(src, currency, amount, 'refund:shop')
     elseif not Container.add(inv, currency, amount) then
         local drop = Inventory.createDrop(GetEntityCoords(GetPlayerPed(src)), GetPlayerRoutingBucket(src))
         Container.add(drop, currency, amount)
@@ -60,14 +63,20 @@ function Shops.buy(src, o, index, slot, count)
     if left and left < count then return Inventory.notify(src, 'out_of_stock') end
     local inv = list[src]
     if not Inventory.canCarry(inv, entry.name, count, entry.metadata) then return Inventory.notify(src, 'no_room_self') end
-    local price, currency = math.ceil(entry.price * count), entry.currency or shop.currency or 'cash'
+    local currency = entry.currency or shop.currency or 'cash'
+    local isMoney = currency == 'cash' or currency == 'bank'
+    local price = isMoney and Economy.Price('shop', entry.price, entry.name) * count or math.ceil(entry.price * count)
     if Hooks.run('buyItem', { source = src, shop = o.id, item = entry.name, count = count, price = price, currency = currency }) == false then return end
-    if not pay(src, inv, currency, price) then return Inventory.notify(src, 'cannot_afford') end
+    if not pay(src, inv, currency, price, 'shop:' .. tostring(o.id)) then return Inventory.notify(src, 'cannot_afford') end
     if not Inventory.addItem(inv, entry.name, count, entry.metadata, slot and slot <= inv.slots and slot or nil) then
         refund(src, inv, currency, price)
         return Inventory.notify(src, 'no_room_self')
     end
     if left then stock[o.id][index] = left - count end
+    if isMoney then
+        Economy.Collect(price, 'sales tax: ' .. tostring(o.id))
+        Economy.Demand(entry.name, count)
+    end
     Inventory.changed(inv, src)
     Inventory.log(src, 'buy', 'Shop purchase', { { 'Item', entry.name }, { 'Count', count }, { 'Price', price .. ' ' .. currency }, { 'Shop', o.id } }, { count = count })
     local fresh = shopView(o.id)
