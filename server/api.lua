@@ -96,7 +96,7 @@ exports('SetDurability', function(inv, slot, value)
     it.metadata = it.metadata or {}
     local def = Items[it.name]
     value = math.max(0, math.min(100, value))
-    if def.degrade and it.metadata.expires then it.metadata.expires = os.time() + math.floor(def.degrade * 60 * value / 100)
+    if def and def.degrade and it.metadata.expires then it.metadata.expires = os.time() + math.floor(def.degrade * 60 * value / 100)
     else it.metadata.durability = value end
     return done(inv)
 end)

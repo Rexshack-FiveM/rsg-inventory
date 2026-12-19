@@ -27,7 +27,7 @@ CreateThread(function()
                 lines[#lines + 1] = table.remove(logQueue, 1)
             end
             if #lines == 0 then lines[1] = table.remove(logQueue, 1):sub(1, 1900) end
-            PerformHttpRequest(webhook, function() end, 'POST', json.encode({ username = 'rsg-inventory', content = table.concat(lines, '\n') }),
+            PerformHttpRequest(webhook, function() end, 'POST', json.encode({ username = 'rsg-inventory', content = table.concat(lines, '\n'), allowed_mentions = { parse = {} } }),
                 { ['Content-Type'] = 'application/json' })
         end
     end
@@ -180,7 +180,7 @@ end
 function Inventory.durability(it)
     local m, def = it.metadata, Items[it.name]
     if not m then return nil end
-    if m.expires and def.degrade then return math.max(0, math.min(100, (m.expires - os.time()) / (def.degrade * 60) * 100)) end
+    if m.expires and def and def.degrade then return math.max(0, math.min(100, (m.expires - os.time()) / (def.degrade * 60) * 100)) end
     return m.durability
 end
 
@@ -240,7 +240,7 @@ local function updateBag(inv)
         if o.id == inv.id and o.slot and list[who] then
             local it = list[who].items[tostring(o.slot)]
             if it and it.metadata and it.metadata.container == inv.id then
-                it.metadata.weight = Items[it.name].weight + Container.weight(inv)
+                it.metadata.weight = (Items[it.name] and Items[it.name].weight or 0) + Container.weight(inv)
                 core:SetItems(who, list[who].items)
             end
         end
@@ -283,9 +283,8 @@ end
 
 -- Loaded and not downed: required for anything that changes an inventory.
 function Inventory.canAct(src)
-    if not list[src] then return false end
-    local data = core:GetPlayerData(src)
-    return data ~= nil and not data.metadata.dead
+    -- IsDead is nil before login; it avoids copying the whole player record on every action.
+    return list[src] ~= nil and core:IsDead(src) == false
 end
 
 function Inventory.registerStash(id, s)

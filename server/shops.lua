@@ -108,7 +108,7 @@ Callback.register('craft', function(src, d)
     local _, o = Inventory.other(src)
     local index, count = math.tointeger(d.index), math.tointeger(d.count)
     local recipe = o and o.type == 'crafting' and index and Config.Crafting[o.id].recipes[index]
-    if not recipe or not count or count < 1 or count > 50 then return false end
+    if not recipe or not Items[recipe.name] or not count or count < 1 or count > 50 then return false end
     local inv = list[src]
     if not hasIngredients(inv, recipe, count) then
         Inventory.notify(src, 'missing_ingredients')

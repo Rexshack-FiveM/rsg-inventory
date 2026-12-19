@@ -36,6 +36,8 @@ Config.Glovebox = {
 Config.PersistVehicles = false -- true saves trunks and gloveboxes by plate
 Config.Dumpsters = { 'prop_dumpster_01a', 'prop_dumpster_02a', 'prop_dumpster_02b', 'prop_dumpster_3a', 'prop_dumpster_4a', 'prop_dumpster_4b' }
 Config.DumpsterSlots, Config.DumpsterWeight = 15, 100000
+Config.MaxDumpsters = 200 -- dumpster stashes that may exist at once (the server cannot see props, so this limits abuse)
+Config.DumpsterGrid = 2.0 -- metres: dumpsters closer than this share one stash
 
 -- Stashes opened with the inventory key at coords. owner = true gives each character its own.
 -- groups = { job = minimum grade }.

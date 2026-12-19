@@ -43,7 +43,9 @@ Settings: `shared/config.lua`. Keys (rebindable in the game's key settings): TAB
 | `SearchJobs` | `{ police = 0 }` | Jobs that may always search players |
 | `HandsUpKey`, `HotbarKey`, `ReloadKey` | H, Z, R | Default keys |
 | `Trunk`, `Glovebox` | by vehicle type | Storage size per `GetVehicleType`; types not listed have none |
-| `PersistVehicles` | false | Save trunks and gloveboxes by plate |
+| `PersistVehicles` | false | Save trunks and gloveboxes by plate and vehicle model (a copied plate on another model opens different storage) |
+| `MaxDumpsters` | 200 | Dumpster stashes that may exist at once; the server cannot see props, so this limits abuse |
+| `DumpsterGrid` | 2.0 | Metres: dumpsters closer than this share one stash |
 | `Dumpsters` | 6 models | Props that open a dumpster stash |
 | `Stashes`, `Shops`, `Crafting` | examples | See below |
 

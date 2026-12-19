@@ -14,7 +14,8 @@ end
 local function vehicleStorage(veh, kind, sizes)
     local size, p = sizes[GetVehicleType(veh)], plate(veh)
     if not size or p == '' then return nil end
-    local id = kind .. ':' .. p
+    -- The model is part of the id, so a plate copied onto another vehicle type opens different storage.
+    local id = ('%s:%s:%d'):format(kind, p, GetEntityModel(veh) & 0xFFFFFFFF)
     local label = ('%s %s'):format(L(kind), p)
     if Config.PersistVehicles then return Inventory.load(id, kind, label, size.slots, size.weight) end
     return list[id] or Inventory.new(id, kind, label, size.slots, size.weight)
@@ -61,8 +62,15 @@ end
 function opener.dumpster(src, req)
     local c = req.coords
     if type(c) ~= 'vector3' or #(GetEntityCoords(GetPlayerPed(src)) - c) > 3.0 then return end
-    local id = ('dumpster:%d:%d:%d'):format(math.floor(c.x), math.floor(c.y), math.floor(c.z))
-    local inv = list[id] or Inventory.new(id, 'dumpster', L('dumpster'), Config.DumpsterSlots, Config.DumpsterWeight)
+    local g = Config.DumpsterGrid
+    local id = ('dumpster:%d:%d:%d'):format(math.floor(c.x / g), math.floor(c.y / g), math.floor(c.z / g))
+    local inv = list[id]
+    if not inv then
+        local count = 0
+        for key in pairs(list) do if type(key) == 'string' and key:find('^dumpster:') then count = count + 1 end end
+        if count >= Config.MaxDumpsters then return end
+        inv = Inventory.new(id, 'dumpster', L('dumpster'), Config.DumpsterSlots, Config.DumpsterWeight)
+    end
     if not hook(src, inv, 'dumpster') then return end
     Inventory.setOpen(src, 'dumpster', id, { coords = c, dist = 3.5 })
 end
