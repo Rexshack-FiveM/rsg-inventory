@@ -230,7 +230,7 @@ Callback.register('use', function(src, slot)
     local w = Weapons.current(src)
     if def.weapon then Weapons.toggle(src, slot)
     elseif def.component then Weapons.attach(src, slot)
-    elseif w and Items[w.name].weapon.ammo == item.name then Weapons.reload(src)
+    elseif w and Items[w.name] and Items[w.name].weapon and Items[w.name].weapon.ammo == item.name then Weapons.reload(src)
     elseif def.container then openBag(src, slot)
     else
         local dur = Inventory.durability(item)

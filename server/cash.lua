@@ -3,12 +3,13 @@
 Cash = {}
 local list = Inventory.list
 local core = exports['rsg-core']
-local item = Config.CashItem and Items[Config.CashItem] and Config.CashItem
+-- Looked up when used: the items are loaded from the database after this file runs.
+local function cashItem() return Config.CashItem and Items[Config.CashItem] and Config.CashItem end
 local last = {} -- item count after the last sync, per player
 
 -- Money to item. Called on login and whenever rsg-core changes cash.
 function Cash.sync(src, balance)
-    local inv = list[src]
+    local inv, item = list[src], cashItem()
     if not item or not inv then return end
     local have = Container.count(inv, item)
     if balance > have then Container.add(inv, item, balance - have)
@@ -20,6 +21,7 @@ end
 
 -- Item to money. Called from Inventory.changed for player inventories.
 function Cash.reconcile(inv)
+    local item = cashItem()
     if not item or last[inv.id] == nil then return end
     local now = Container.count(inv, item)
     local delta = now - last[inv.id]

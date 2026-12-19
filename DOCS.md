@@ -1,4 +1,4 @@
-# rsg-inventory documentation (2.2.0)
+# rsg-inventory documentation (2.3.0)
 
 > **For FiveM for GTA V Enhanced only.** Not tested on FiveM Legacy, and not for RedM.
 
@@ -9,7 +9,7 @@ Grid inventory with weight, stacks and per-slot metadata. It covers the hotbar, 
 | File | Purpose |
 | --- | --- |
 | `shared/config.lua` | Settings, stashes, shops, crafting benches, vehicle storage sizes |
-| `shared/items.lua` | Item definitions |
+| `server/items.lua` | Loads item definitions from the `rsg_items` table, saves admin changes and sends them to players |
 | `server/container.lua` | Slot, stack, weight and metadata rules (no game calls) |
 | `server/main.lua` | Inventory registry, loading and saving, open inventories, drops, stashes |
 | `server/actions.lua` | UI actions: open, move, drop, use, give, search |
@@ -18,7 +18,7 @@ Grid inventory with weight, stacks and per-slot metadata. It covers the hotbar, 
 | `server/cash.lua` | Keeps the cash item and rsg-core cash in step |
 | `server/hooks.lua` | RegisterHook / RemoveHooks |
 | `server/api.lua` | Server exports and admin commands |
-| `server/database.lua` | Table definitions |
+| `server/database.lua` | Table definitions and the default items |
 | `client/*.lua` | Opening, keys, weapons, progress bar, drops, blips and markers |
 
 ## Configuration
@@ -50,7 +50,14 @@ Settings: `shared/config.lua`. Keys (rebindable in the game's key settings): TAB
 The crafting bench location in the default config is an example. Move it before going live.
 
 ## Items
-`shared/items.lua`. Required: `label`, `weight` (grams), `stack`. Optional:
+Items are stored in the `rsg_items` table, not in a file. The default items are added the first time the resource starts with an empty table (`sql/rsg-inventory-items.sql`). Admins change them while the server runs, and every change is saved and sent to all players at once, with no restart:
+- `/createitem [name] [weight] [stack] [label]`: a simple item (the label may have spaces).
+- `/itemset [name] {json}`: the whole definition as JSON, for anything beyond the basics. It replaces the item if it exists, for example `/itemset water {"label":"Water","weight":500,"stack":10,"use":{"thirst":30,"time":2500}}`. Positions in `prop` are written as `{"x":0.12,"y":0.008,"z":0.03}`.
+- `/deleteitem [name]`: deletes a definition. Copies players already own stay in their inventories (shown by name) and work again if the item is re-created. The `Config.CashItem` item cannot be deleted.
+
+Other resources can use the `AddItemDefinition`, `RemoveItemDefinition` and `ReloadItems` exports. `ReloadItems` re-reads the table after you edit it in the database by hand. Names use letters, digits, `_` and `-` (up to 50). Weapons and bags always have `stack = 1`.
+
+A definition has these fields. Required: `label`, `weight` (grams), `stack`. Optional:
 - `description`, `image` (file name or web address)
 - `degrade`: minutes until durability reaches 0, counted from when the item was made
 - `use = { hunger, thirst, health, time, anim = { dict, clip, flag }, prop = { model, bone, pos, rot }, consume, event, serverEvent }`. `consume` is 1 by default (take one), 0 keeps the item, a fraction such as 0.1 takes 10% durability. `event` is a client event and `serverEvent` a server event; both receive the item.
@@ -91,6 +98,8 @@ Use a weapon item (hotbar or double click) to hold it, and again to put it away.
 | Export | Returns |
 | --- | --- |
 | `AddItem(inv, name, count, metadata?, slot?)` | true, or false and a reason |
+| `AddItemDefinition(name, definition)`, `RemoveItemDefinition(name)` | true, or false and a reason. Create, replace or delete an item definition (saved and sent to all players) |
+| `ReloadItems()` | boolean. Re-reads every definition from `rsg_items` |
 | `RemoveItem(inv, name, count, metadata?, slot?)` | boolean |
 | `CanCarryItem(inv, name, count, metadata?)`, `CanCarryWeight(inv, grams)` | boolean |
 | `GetItemCount(inv, name, metadata?)` | number |
@@ -138,7 +147,7 @@ end, { itemFilter = { phone = true } })
 Server event `rsg-inventory:server:itemUsed (src, name, slot, metadata)` fires for every use.
 
 ## Commands
-Restricted (grant with `add_ace group.admin command allow`): `/giveitem [id] [item] [count]`, `/removeitem [id] [item] [count]`, `/clearinv [id]`, `/viewinv [id]`, `/takeinv [id]`, `/returninv [id]`, `/saveinv`.
+Restricted (grant with `add_ace group.admin command allow`): `/giveitem [id] [item] [count]`, `/removeitem [id] [item] [count]`, `/createitem`, `/itemset`, `/deleteitem` (see Items), `/clearinv [id]`, `/viewinv [id]`, `/takeinv [id]`, `/returninv [id]`, `/saveinv`.
 Everyone: `/search`, `/handsup`, `/showhotbar`, `/reloadweapon`.
 
 ## Logging
@@ -148,7 +157,7 @@ Set `set rsg_inventory_webhook "https://discord.com/api/webhooks/..."` in server
 Stashes, bags and vehicle storage nobody has used for 10 minutes are unloaded once saved; empty unsaved ones (dumpsters, unsaved trunks) are dropped. They load again when next opened.
 
 ## Database
-`rsg_stashes` holds stashes, personal stashes, bags, confiscated items and (with `PersistVehicles`) trunks and gloveboxes. Player items are stored with the character. The table is created on start; set `Config.AutoDatabase = false` to import `sql/rsg-inventory.sql` yourself.
+`rsg_stashes` holds stashes, personal stashes, bags, confiscated items and (with `PersistVehicles`) trunks and gloveboxes. Player items are stored with the character. `rsg_items` holds the item definitions: `name`, `label`, `weight`, `stack`, `description`, `image`, `degrade`, and `data` (JSON for `use`, `buttons`, `close`, `container`, `weapon`, `component`). Both tables are created on start, and the default items are added when `rsg_items` is empty. Set `Config.AutoDatabase = false` to import `sql/rsg-inventory.sql` and then `sql/rsg-inventory-items.sql` yourself (the items file only adds missing items).
 
 ## Security
 Transfers between two saved inventories (player, stash, bag, another player) save both straight away, source first, so a server crash can lose an item but never double it. Weapons and bags never stack.

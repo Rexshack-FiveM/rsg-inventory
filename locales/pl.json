@@ -51,5 +51,6 @@
   "no_access": "Nie masz dostępu.",
   "out_of_stock": "Brak w magazynie.",
   "cannot_afford": "Nie stać cię na to.",
-  "missing_ingredients": "Brakuje ci składników."
+  "missing_ingredients": "Brakuje ci składników.",
+  "item_error": "Nie zapisano przedmiotu: %s"
 }

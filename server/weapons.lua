@@ -57,7 +57,7 @@ end
 -- Ammo items load the equipped weapon up to its clip size.
 function Weapons.reload(src)
     local it = Weapons.current(src)
-    local def = it and Items[it.name].weapon
+    local def = it and Items[it.name] and Items[it.name].weapon
     if not def or not def.ammo then return false end
     local inv = list[src]
     local take = math.min((def.clip or 1) - (it.metadata.ammo or 0), Container.count(inv, def.ammo))
@@ -106,7 +106,7 @@ end
 Callback.register('ammo', function(src, count)
     count = math.tointeger(count)
     local it = Weapons.current(src)
-    local def = it and Items[it.name].weapon
+    local def = it and Items[it.name] and Items[it.name].weapon
     if not def or not def.ammo or not count or count < 0 or count >= (it.metadata.ammo or 0) then return false end
     local shots = it.metadata.ammo - count
     it.metadata.ammo = count

@@ -51,5 +51,6 @@
   "no_access": "Nu ai acces.",
   "out_of_stock": "Stoc epuizat.",
   "cannot_afford": "Nu îți permiți asta.",
-  "missing_ingredients": "Îți lipsesc ingrediente."
+  "missing_ingredients": "Îți lipsesc ingrediente.",
+  "item_error": "Obiectul nu a fost salvat: %s"
 }

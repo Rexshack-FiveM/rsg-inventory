@@ -272,6 +272,42 @@ RegisterCommand('removeitem', function(src, a)
     reply(src, ok, '/removeitem [id] [item] [count]')
 end, true)
 
+-- Item definitions (rsg_items). The change is saved and sent to every player at once.
+local function itemReply(src, ok, err)
+    local msg = ok and L('done') or L('item_error', err or '?')
+    if src == 0 then print(msg) else TriggerClientEvent('rsg-core:client:notify', src, msg) end
+end
+
+RegisterCommand('createitem', function(src, a)
+    local name, weight, stack = a[1], math.tointeger(tonumber(a[2])), math.tointeger(tonumber(a[3]))
+    local label = table.concat(a, ' ', 4)
+    if not name or not weight or not stack or label == '' then return reply(src, false, '/createitem [name] [weight] [stack] [label]') end
+    if Items[name] then return itemReply(src, false, 'it already exists, use /itemset to change it') end
+    local ok, err = SetItemDefinition(name, { label = label, weight = weight, stack = stack })
+    if ok then adminLog(src, 'created item ' .. name) end
+    itemReply(src, ok, err)
+end, true)
+
+-- The whole definition as JSON, for use, weapon, container and so on. Replaces the item if it exists.
+RegisterCommand('itemset', function(src, a, raw)
+    local name = a[1]
+    local body = raw and raw:match('^%S+%s+%S+%s+(.+)$')
+    local ok, def = pcall(json.decode, body or '')
+    if not name or not body or not ok or type(def) ~= 'table' then
+        return reply(src, false, '/itemset [name] {"label":"Water","weight":500,"stack":10}')
+    end
+    local saved, err = SetItemDefinition(name, def)
+    if saved then adminLog(src, 'set item ' .. name) end
+    itemReply(src, saved, err)
+end, true)
+
+RegisterCommand('deleteitem', function(src, a)
+    if not a[1] then return reply(src, false, '/deleteitem [name]') end
+    local ok, err = RemoveItemDefinition(a[1])
+    if ok then adminLog(src, 'deleted item ' .. a[1]) end
+    itemReply(src, ok, err)
+end, true)
+
 RegisterCommand('clearinv', function(src, a)
     local id = tonumber(a[1])
     local ok = id and list[id] and clear(list[id])

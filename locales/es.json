@@ -51,5 +51,6 @@
   "no_access": "No tienes acceso.",
   "out_of_stock": "Agotado.",
   "cannot_afford": "No puedes pagarlo.",
-  "missing_ingredients": "Te faltan ingredientes."
+  "missing_ingredients": "Te faltan ingredientes.",
+  "item_error": "Objeto no guardado: %s"
 }

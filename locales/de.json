@@ -51,5 +51,6 @@
   "no_access": "Du hast keinen Zugang.",
   "out_of_stock": "Ausverkauft.",
   "cannot_afford": "Das kannst du dir nicht leisten.",
-  "missing_ingredients": "Dir fehlen Zutaten."
+  "missing_ingredients": "Dir fehlen Zutaten.",
+  "item_error": "Gegenstand nicht gespeichert: %s"
 }

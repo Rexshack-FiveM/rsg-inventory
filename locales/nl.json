@@ -51,5 +51,6 @@
   "no_access": "Je hebt geen toegang.",
   "out_of_stock": "Uitverkocht.",
   "cannot_afford": "Dat kun je niet betalen.",
-  "missing_ingredients": "Je mist ingrediënten."
+  "missing_ingredients": "Je mist ingrediënten.",
+  "item_error": "Item niet opgeslagen: %s"
 }

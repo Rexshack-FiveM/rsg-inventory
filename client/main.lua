@@ -1,4 +1,5 @@
 Client = { open = false, busy = false, drops = {} }
+Items = {} -- filled by the server (rsg_items table)
 local metaLabels = {}
 -- Cached: calling the export every frame would copy all the player data each time.
 local loggedIn = GetResourceState('rsg-core') == 'started' and exports['rsg-core']:GetPlayerData() ~= nil
@@ -22,6 +23,16 @@ local function init()
     SendNUIMessage({ action = 'init', items = defs(), locale = LocaleTable(), meta = metaLabels, imagePath = Config.ImagePath, hotbar = Config.HotbarSlots })
 end
 RegisterNUICallback('ready', function(_, cb) init() cb({}) end)
+
+-- The server sends the item definitions when it has loaded them and whenever an admin changes one.
+RegisterNetEvent('rsg-inventory:client:items', function(list)
+    Items = type(list) == 'table' and list or {}
+    init()
+end)
+CreateThread(function()
+    Wait(500)
+    TriggerServerEvent('rsg-inventory:server:requestItems')
+end)
 
 -- Push-to-talk keeps working while the inventory has focus; every other game control is blocked.
 local uiFocus = false
@@ -244,7 +255,7 @@ RegisterNUICallback('craft', function(data, cb)
     cb({})
 end)
 
--- Custom item buttons fire the client event set in shared/items.lua.
+-- Custom item buttons fire the client event set in the item's buttons.
 RegisterNUICallback('button', function(data, cb)
     local items = playerItems()
     local it = items[tostring(data.slot)]

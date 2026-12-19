@@ -51,5 +51,6 @@
   "no_access": "Δεν έχεις πρόσβαση.",
   "out_of_stock": "Εξαντλήθηκε.",
   "cannot_afford": "Δεν έχεις αρκετά χρήματα.",
-  "missing_ingredients": "Σου λείπουν υλικά."
+  "missing_ingredients": "Σου λείπουν υλικά.",
+  "item_error": "Το αντικείμενο δεν αποθηκεύτηκε: %s"
 }

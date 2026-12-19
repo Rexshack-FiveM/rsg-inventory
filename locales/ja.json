@@ -51,5 +51,6 @@
   "no_access": "アクセス権がありません。",
   "out_of_stock": "在庫切れです。",
   "cannot_afford": "代金が足りません。",
-  "missing_ingredients": "材料が足りません。"
+  "missing_ingredients": "材料が足りません。",
+  "item_error": "アイテムを保存できませんでした: %s"
 }

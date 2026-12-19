@@ -34,7 +34,7 @@ CreateThread(function()
 end)
 
 -- json turns numeric keys into strings and may drop holes; keep string keys and valid entries only.
--- Items no longer in shared/items.lua are kept, so removing a definition never deletes saved items.
+-- Items with no definition any more are kept, so deleting a definition never deletes saved items.
 local function normalise(items)
     local out = {}
     for k, v in pairs(items or {}) do
@@ -117,11 +117,6 @@ function Inventory.hasGroup(src, groups)
     local d = core:GetPlayerData(src)
     local min = d and groups[d.job.name]
     return min ~= nil and (d.job.grade or 0) >= min
-end
-
--- One container id or serial per item: weapons and bags never stack.
-for _, def in pairs(Items) do
-    if def.weapon or def.container then def.stack = 1 end
 end
 
 local chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ0123456789'
@@ -347,6 +342,7 @@ end)
 
 MySQL.ready(function()
     if Config.AutoDatabase and not EnsureDatabase() then return end
+    LoadItems()
     for _, id in ipairs(GetPlayers()) do
         local data = core:GetPlayerData(tonumber(id))
         if data then loadPlayer(tonumber(id), data) end
