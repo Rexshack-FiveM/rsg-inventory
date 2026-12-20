@@ -1,7 +1,7 @@
 fx_version 'cerulean'
 game 'gta5'
 name 'rsg-inventory'
-version '2.4.0'
+version '2.5.0'
 repository 'https://github.com/Rexshack-FiveM/rsg-inventory'
 description 'RSG grid inventory'
 shared_scripts { '@rsg-core/shared/locale.lua', '@rsg-core/shared/callback.lua', 'shared/config.lua' }

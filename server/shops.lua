@@ -58,7 +58,8 @@ function Shops.buy(src, o, index, slot, count)
     local entry = shop and index and shop.items[index]
     if not entry or not count or count < 1 then return end
     local d = core:GetPlayerData(src)
-    if entry.grade and (d.job.grade or 0) < entry.grade then return Inventory.notify(src, 'no_access') end
+    if not d then return end
+    if entry.grade and ((d.job and d.job.grade) or 0) < entry.grade then return Inventory.notify(src, 'no_access') end
     local left = stock[o.id][index]
     if left and left < count then return Inventory.notify(src, 'out_of_stock') end
     local inv = list[src]
@@ -67,8 +68,13 @@ function Shops.buy(src, o, index, slot, count)
     local isMoney = currency == 'cash' or currency == 'bank'
     local price = isMoney and Economy.Price('shop', entry.price, entry.name) * count or math.ceil(entry.price * count)
     if Hooks.run('buyItem', { source = src, shop = o.id, item = entry.name, count = count, price = price, currency = currency }) == false then return end
+    -- A hook can yield, so stock and inventory may have changed meanwhile: read them again.
+    left = stock[o.id][index]
+    if left and left < count then return Inventory.notify(src, 'out_of_stock') end
+    inv = list[src]
+    if not inv then return end
     if not pay(src, inv, currency, price, 'shop:' .. tostring(o.id)) then return Inventory.notify(src, 'cannot_afford') end
-    if not Inventory.addItem(inv, entry.name, count, entry.metadata, slot and slot <= inv.slots and slot or nil) then
+    if not Inventory.addItem(inv, entry.name, count, entry.metadata, slot and slot >= 1 and slot <= inv.slots and slot or nil) then
         refund(src, inv, currency, price)
         return Inventory.notify(src, 'no_room_self')
     end

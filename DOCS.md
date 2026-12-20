@@ -174,3 +174,12 @@ Not yet run on a live Enhanced server. Item labels are not translated. Shop stoc
 
 ## Upgrading from 2.1
 Update rsg-core to 2.3.1 as well, for the cash item. Saved items keep working; old weapons get a serial the first time they are equipped. `OpenStash(src, id)` still works for stash ids you choose. `Config` moved to `shared/config.lua`.
+
+## Changes in 2.4.1
+- Deleting a character removes its stashes. Shop purchases re-check stock after hooks run, and an invalid slot is ignored.
+
+## Infinite ammo cross-check (2.5.0)
+Ammo is spent on the client, so the server compares the hits the equipped firearm lands (`weaponDamageEvent`) with the ammo the client reported spent. Far more hits than shots (`Config.AmmoCheck`: `Window` seconds, `PerShot` hits per shot allowed for shotgun pellets, `Slack`) flags the player to rsg-anticheat as `ammo`. It catches a client that hides its shots; it cannot stop one that only shoots at nothing.
+
+## Colour blindness
+Good and bad states use a teal and an orange (and a vermillion for solid buttons with white text) instead of green and red, so they stay apart for red-green colour blindness. State is also shown by a sign, symbol, label or position, not by colour alone.

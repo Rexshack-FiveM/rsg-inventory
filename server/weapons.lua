@@ -103,12 +103,55 @@ function Weapons.detach(src, slot)
     return true
 end
 
+-- The client reports its own ammo, so someone with infinite ammo could simply stop reporting. As a cross-check the server counts
+-- the hits the equipped weapon lands (weaponDamageEvent) against the ammo the client reported spent. Landing far more hits than
+-- shots reported means shots were hidden. Shotgun pellets can land several hits per shot, so the allowance is generous.
+local tally = {} -- [src] = { hits, shots, since }
+AddEventHandler('rsg-core:server:playerUnloaded', function(src) tally[src] = nil end)
+AddEventHandler('playerDropped', function() tally[source] = nil end)
+
+local function tallyOf(src)
+    local t = tally[src]
+    local now = GetGameTimer()
+    if not t or now - t.since > Config.AmmoCheck.Window * 1000 then
+        t = { hits = 0, shots = 0, since = now }
+        tally[src] = t
+    end
+    return t
+end
+
+local function judge(src, t)
+    if t.hits > t.shots * Config.AmmoCheck.PerShot + Config.AmmoCheck.Slack then
+        if GetResourceState('rsg-anticheat') == 'started' then
+            exports['rsg-anticheat']:Flag(src, 'ammo', ('%d hits against %d shots reported'):format(t.hits, t.shots), Config.AmmoCheck.Weight)
+        end
+        t.hits, t.shots = 0, 0
+    end
+end
+
+AddEventHandler('weaponDamageEvent', function(sender, data)
+    sender = tonumber(sender)
+    if not Config.AmmoCheck.Enabled or not sender or type(data) ~= 'table' then return end
+    local it = Weapons.current(sender)
+    local def = it and Items[it.name] and Items[it.name].weapon
+    if not def or not def.ammo then return end
+    if data.weaponType ~= GetHashKey(def.hash) and (data.weaponType & 0xFFFFFFFF) ~= (GetHashKey(def.hash) & 0xFFFFFFFF) then return end
+    if not data.hitGlobalId or data.hitGlobalId == 0 then return end
+    local t = tallyOf(sender)
+    t.hits = t.hits + 1
+    judge(sender, t)
+end)
+
 Callback.register('ammo', function(src, count)
     count = math.tointeger(count)
     local it = Weapons.current(src)
     local def = it and Items[it.name] and Items[it.name].weapon
     if not def or not def.ammo or not count or count < 0 or count >= (it.metadata.ammo or 0) then return false end
     local shots = it.metadata.ammo - count
+    if Config.AmmoCheck.Enabled then
+        local t = tallyOf(src)
+        t.shots = t.shots + shots
+    end
     it.metadata.ammo = count
     it.metadata.durability = math.max(0, (it.metadata.durability or 100) - shots * (def.wear or 0))
     Inventory.changed(list[src], src)

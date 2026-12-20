@@ -90,3 +90,7 @@ Config.Crafting = {
 }
 Config.CraftDistance = 2.0
 Config.LogAlertCount = 100 -- Discord log: moving, dropping, giving, buying or crafting this many at once is marked as a warning
+
+-- Infinite-ammo cross-check: hits landed with the equipped firearm are compared with the ammo the client reported spent.
+-- More than PerShot hits per reported shot plus Slack, inside one Window, flags the player to rsg-anticheat as "ammo".
+Config.AmmoCheck = { Enabled = true, Window = 120, PerShot = 8, Slack = 20, Weight = 3 }

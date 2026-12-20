@@ -324,6 +324,16 @@ AddEventHandler('playerDropped', function()
     open[src], Inventory.ui[src], Inventory.pending[src] = nil, nil, nil
 end)
 
+-- Personal stashes ('<stash>:<citizenid>') and the confiscated store ('confiscated:<citizenid>') go with a deleted character.
+AddEventHandler('rsg-core:server:characterDeleted', function(cid)
+    if type(cid) ~= 'string' or not cid:match('^%w+$') then return end
+    local suffix = ':' .. cid
+    for id in pairs(list) do
+        if type(id) == 'string' and id:sub(-#suffix) == suffix then list[id] = nil end
+    end
+    MySQL.update('DELETE FROM rsg_stashes WHERE id LIKE ?', { '%' .. suffix })
+end)
+
 MySQL.ready(function()
     if Config.AutoDatabase and not EnsureDatabase() then return end
     LoadItems()
