@@ -22,7 +22,7 @@ Grid inventory with weight, stacks and per-slot metadata. It covers the hotbar, 
 | `client/*.lua` | Opening, keys, weapons, progress bar, drops, blips and markers |
 
 ## Configuration
-Settings: `shared/config.lua`. Keys (rebindable in the game's key settings): TAB opens, 1-5 use the hotbar, Z shows the hotbar, R reloads, H raises hands. `/search` searches the closest player.
+Settings: `shared/config.lua`. Keys (rebindable in the game's key settings): TAB opens, 1-5 use the hotbar, Z shows the hotbar, R reloads, X raises hands. `/search` searches the closest player.
 
 | Option | Default | Description |
 | --- | --- | --- |
@@ -41,7 +41,7 @@ Settings: `shared/config.lua`. Keys (rebindable in the game's key settings): TAB
 | `PushToTalkControls` | `{ 249 }` | Controls left enabled while open |
 | `WeaponWheel` | false | false: only inventory weapons can be held, and the weapon wheel is hidden |
 | `SearchJobs` | `{ police = 0 }` | Jobs that may always search players |
-| `HandsUpKey`, `HotbarKey`, `ReloadKey` | H, Z, R | Default keys |
+| `HandsUpKey`, `HotbarKey`, `ReloadKey` | X, Z, R | Default keys |
 | `Trunk`, `Glovebox` | by vehicle type | Storage size per `GetVehicleType`; types not listed have none |
 | `PersistVehicles` | false | Save trunks and gloveboxes by plate and vehicle model (a copied plate on another model opens different storage) |
 | `MaxDumpsters` | 200 | Dumpster stashes that may exist at once; the server cannot see props, so this limits abuse |
@@ -183,3 +183,9 @@ Ammo is spent on the client, so the server compares the hits the equipped firear
 
 ## Colour blindness
 Good and bad states use a teal and an orange (and a vermillion for solid buttons with white text) instead of green and red, so they stay apart for red-green colour blindness. State is also shown by a sign, symbol, label or position, not by colour alone.
+
+## Hands-up key (2.5.1)
+`Config.HandsUpKey` defaults to `X` (was `H`). FiveM remembers a key a player has already bound, so existing players keep H until they rebind it.
+
+## Notifications (2.6.0)
+Messages to the player now use rsg-core's notification system (needs rsg-core 2.11.0 or newer): each one has a type (info, success, warning or error) and, where it helps, an icon, and players can review them with `/notifications` or silence the quiet ones with `/dnd`. No settings or behaviour changed.

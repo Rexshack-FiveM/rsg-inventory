@@ -14,7 +14,7 @@ Config = {
     WeaponWheel = false, -- false: weapons only come from the inventory
     SearchJobs = { police = 0 }, -- job = minimum grade that may always search players
     SearchDistance = 2.0,
-    HandsUpKey = 'H', -- '' leaves /handsup unbound
+    HandsUpKey = 'X', -- '' leaves /handsup unbound
     HotbarKey = 'Z', -- shows the hotbar
     ReloadKey = 'R',
     CashItem = 'money', -- the item that is the player's rsg-core cash; false turns this off (needs rsg-core 2.3.1)

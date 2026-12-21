@@ -5,7 +5,7 @@ local core = exports['rsg-core']
 local nextDrop = 0
 
 function Inventory.notify(src, key, ...)
-    TriggerClientEvent('rsg-core:client:notify', src, L(key, ...))
+    exports['rsg-core']:Notify(src, L(key, ...), key == 'received' and 'success' or 'warn')
 end
 
 -- Logs to Discord through rsg-core (channel "inventory"). fields: list of { name, value }.

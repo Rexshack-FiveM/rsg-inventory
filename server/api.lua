@@ -253,7 +253,7 @@ exports('ReturnInventory', giveBack)
 -- Admin commands. Grant with "add_ace group.admin command allow" in server.cfg.
 local function reply(src, ok, usage)
     local msg = ok and L('done') or L('usage', usage)
-    if src == 0 then print(msg) else TriggerClientEvent('rsg-core:client:notify', src, msg) end
+    if src == 0 then print(msg) else exports['rsg-core']:Notify(src, msg, ok and 'success' or 'warn') end
 end
 
 local function adminLog(src, text) Inventory.log(src, 'admin', 'Admin inventory command', {}, { text = text, level = 'admin' }) end
@@ -275,7 +275,7 @@ end, true)
 -- Item definitions (rsg_items). The change is saved and sent to every player at once.
 local function itemReply(src, ok, err)
     local msg = ok and L('done') or L('item_error', err or '?')
-    if src == 0 then print(msg) else TriggerClientEvent('rsg-core:client:notify', src, msg) end
+    if src == 0 then print(msg) else exports['rsg-core']:Notify(src, msg, ok and 'success' or 'error') end
 end
 
 RegisterCommand('createitem', function(src, a)
