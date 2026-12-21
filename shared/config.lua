@@ -3,7 +3,7 @@ Config = {
     StashSlots = 50, StashWeight = 100000,
     DropDistance = 2.0, DropLifetime = 600, -- seconds
     DropModel = 'prop_paper_bag_small', -- false draws a marker instead
-    Starter = { water = 3, bread = 3, bandage = 2 },
+    Starter = { water = 3, bread = 3, bandage = 2, phone = 1 },
     ImagePath = 'images/', -- or a web address ending in /
     SaveInterval = 10, -- seconds between saving changed stashes
     AutoDatabase = true, -- false: import sql/rsg-inventory.sql yourself
