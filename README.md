@@ -17,3 +17,6 @@ The default hands-up key moved from H to X, the key most players expect. Players
 
 ## Notifications (2.6.0)
 Messages to the player now use rsg-core's notification system (needs rsg-core 2.11.0 or newer): each one has a type (info, success, warning or error) and, where it helps, an icon, and players can review them with `/notifications` or silence the quiet ones with `/dnd`. No settings or behaviour changed.
+
+## Weapon HUD support (2.7.0)
+New client export `GetItemLabel(name)`, used by the rsg-hud weapon display.

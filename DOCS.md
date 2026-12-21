@@ -144,7 +144,7 @@ end, { itemFilter = { phone = true } })
 ```
 
 ### Client exports
-`GetPlayerItems()`, `GetItemCount(name, metadata?)`, `Search('count' or 'slots', name)`, `OpenInventory('stash' or 'shop' or 'crafting', id)`, `CloseInventory()`, `IsOpen()`, `GetCurrentWeapon()`, `DisplayMetadata(key, label)` or `DisplayMetadata({ key = label })`.
+`GetPlayerItems()`, `GetItemCount(name, metadata?)`, `Search('count' or 'slots', name)`, `OpenInventory('stash' or 'shop' or 'crafting', id)`, `CloseInventory()`, `IsOpen()`, `GetCurrentWeapon()`, `GetItemLabel(name)`, `DisplayMetadata(key, label)` or `DisplayMetadata({ key = label })`.
 
 ### Events
 Server event `rsg-inventory:server:itemUsed (src, name, slot, metadata)` fires for every use.
@@ -189,3 +189,6 @@ Good and bad states use a teal and an orange (and a vermillion for solid buttons
 
 ## Notifications (2.6.0)
 Messages to the player now use rsg-core's notification system (needs rsg-core 2.11.0 or newer): each one has a type (info, success, warning or error) and, where it helps, an icon, and players can review them with `/notifications` or silence the quiet ones with `/dnd`. No settings or behaviour changed.
+
+## Weapon HUD support (2.7.0)
+The client export `GetItemLabel(name)` returns an item's label, so rsg-hud can name the weapon in hand.

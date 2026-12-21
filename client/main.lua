@@ -276,6 +276,7 @@ end)
 
 -- Client exports.
 exports('GetPlayerItems', playerItems)
+exports('GetItemLabel', function(name) return Items[name] and Items[name].label end)
 exports('GetItemCount', function(name, metadata)
     local n = 0
     for _, it in pairs(playerItems()) do
