@@ -1,4 +1,4 @@
-# rsg-inventory 2.8.0
+# rsg-inventory 2.8.1
 
 > **For FiveM for GTA V Enhanced only.** Not tested on FiveM Legacy, and not for RedM.
 
@@ -35,3 +35,8 @@ New client export `GetItemLabel(name)`, used by the rsg-hud weapon display.
 - Item notices (`+2 Water`) when your items change while the inventory is closed. Switch: `Config.ItemAlerts`.
 - Drag an item well outside the panels to drop it. Items without a picture show an icon for their type.
 - While you type in the search or amount box the game ignores keys (push-to-talk pauses until you leave the box).
+
+## 2.8.1: realistic item weights
+
+- More realistic default weights (grams): bread 400, bandage 50, phone 200, lockpick 50, outfit bag 2000, backpack 900, 9mm round 12. The other items were already realistic.
+- A server that already has items keeps its old weights. Run `sql/update-item-weights.sql` once on the database, then restart rsg-inventory. Weights you changed yourself are not touched.

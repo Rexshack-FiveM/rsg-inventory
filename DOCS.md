@@ -207,3 +207,19 @@ The client export `GetItemLabel(name)` returns an item's label, so rsg-hud can n
 - Item notices (`+2 Water`) when your items change while the inventory is closed. Switch: `Config.ItemAlerts`.
 - Drag an item well outside the panels to drop it. Items without a picture show an icon for their type.
 - While you type in the search or amount box the game ignores keys (push-to-talk pauses until you leave the box).
+
+## 2.8.1: realistic item weights
+
+Default weights in grams, per single item:
+
+| Item | Before | Now |
+|---|---|---|
+| `bread` | 200 | 400 |
+| `bandage` | 100 | 50 |
+| `phone` | 300 | 200 |
+| `lockpick` | 100 | 50 |
+| `outfitbag` | 1000 | 2000 |
+| `backpack` | 500 | 900 |
+| `ammo_9` | 8 | 12 |
+
+The default items are only added while `rsg_items` is empty, so an existing server keeps its old weights. Run `sql/update-item-weights.sql` once on the database, then restart rsg-inventory. It changes an item only while it still has the old default weight, so weights set in the rsg-admin item editor are kept. A backpack someone already owns shows its new weight after its contents next change.
