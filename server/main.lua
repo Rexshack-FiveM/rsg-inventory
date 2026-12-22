@@ -99,9 +99,15 @@ end
 function Inventory.hasGroup(src, groups)
     if not groups then return true end
     if type(groups) == 'string' then groups = { [groups] = 0 } end
-    local d = core:GetPlayerData(src)
-    local min = d and groups[d.job.name]
-    return min ~= nil and (d.job.grade or 0) >= min
+    local job = core:GetJob(src) -- cheap: this now runs on every action in a job locked inventory
+    local min = job and groups[job.name]
+    return min ~= nil and (job.grade or 0) >= min
+end
+
+-- A check for setOpen: losing the job closes a job locked inventory. nil when there is nothing to check.
+function Inventory.groupCheck(groups)
+    if not groups then return nil end
+    return function(src) return Inventory.hasGroup(src, groups) end
 end
 
 local chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ0123456789'
@@ -300,7 +306,8 @@ function Inventory.openStash(src, id, force)
     if not force and Hooks.run('openInventory', { source = src, inventoryId = key, inventoryType = 'stash' }) == false then return false end
     -- Forced opens are anchored where the player stands, so a script can open a stash from anywhere.
     local anchor = not force and s.coords
-    Inventory.setOpen(src, 'stash', key, { coords = anchor or nil, dist = anchor and s.radius + 1.0 or nil })
+    Inventory.setOpen(src, 'stash', key, { coords = anchor or nil, dist = anchor and s.radius + 1.0 or nil,
+        check = not force and Inventory.groupCheck(s.groups) or nil })
     return inv
 end
 

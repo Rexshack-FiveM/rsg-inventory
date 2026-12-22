@@ -138,6 +138,56 @@ function Container.slotsWith(c, name, filter)
     return out
 end
 
+-- Order used by the sort button. An item's own category wins, otherwise it is worked out from what the item does.
+local RANK = { weapon = 1, ammo = 2, attachment = 3, medical = 4, food = 5, drink = 6, tool = 7, container = 8, material = 9, clothing = 10, valuable = 11, misc = 12 }
+local function rank(name, def)
+    if not def then return 13 end
+    local use = def.use or {}
+    local c = def.category or (def.weapon and 'weapon') or (def.component and 'attachment') or (def.container and 'container')
+        or (name:sub(1, 4) == 'ammo' and 'ammo') or (use.health and 'medical') or (use.hunger and 'food') or (use.thirst and 'drink')
+    return RANK[c] or RANK.misc
+end
+
+-- Tidies a container: equal stacks are merged and items are put in order. Slots in keep stay as they are.
+-- Returns true when something moved.
+function Container.sort(c, keep)
+    local free, entries, before = {}, {}, {}
+    for i = 1, c.slots do
+        if not (keep and keep[i]) then
+            free[#free + 1] = i
+            local it = c.items[tostring(i)]
+            if it then
+                before[i] = { it, it.count }
+                local def = Items[it.name]
+                if def then
+                    for _, e in ipairs(entries) do
+                        if it.count > 0 and stackable(def, e.item, it.name, it.metadata) then
+                            local n = math.min(it.count, math.max(0, def.stack - e.item.count))
+                            e.item.count, it.count = e.item.count + n, it.count - n
+                        end
+                    end
+                end
+                if it.count > 0 then
+                    entries[#entries + 1] = { item = it, rank = rank(it.name, def), label = (def and def.label or it.name):lower(), order = i }
+                end
+            end
+        end
+    end
+    table.sort(entries, function(a, b)
+        if a.rank ~= b.rank then return a.rank < b.rank end
+        if a.label ~= b.label then return a.label < b.label end
+        return a.order < b.order
+    end)
+    local changed = false
+    for n, slot in ipairs(free) do
+        local item = entries[n] and entries[n].item or nil
+        local was = before[slot]
+        if (was and was[1]) ~= item or (was and item and was[2] ~= item.count) then changed = true end
+        c.items[tostring(slot)] = item
+    end
+    return changed
+end
+
 -- Move, split, stack or swap, within or between containers.
 function Container.move(from, a, to, b, count)
     if not valid(a) or not valid(b) or not valid(count) or a > from.slots or b > to.slots then return false end

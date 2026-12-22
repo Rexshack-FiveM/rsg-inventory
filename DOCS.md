@@ -192,3 +192,18 @@ Messages to the player now use rsg-core's notification system (needs rsg-core 2.
 
 ## Weapon HUD support (2.7.0)
 The client export `GetItemLabel(name)` returns an item's label, so rsg-hud can name the weapon in hand.
+
+## 2.7.1: fixes
+
+- Job locked shops, crafting benches and stashes now close as soon as the player loses the job or grade (before, they stayed usable until the player walked away).
+- The ground drop sync a client can request is limited to once every 5 seconds.
+
+## 2.8.0: new look
+
+- New interface: a status bar (name, ID, job, health, armour, food, water, cash, bank), weight bars, item names and stack weights on every slot, a condition line, and a details panel with the actions for the selected item. Shops show prices and totals; crafting shows what you have against what you need.
+- Search (ignores accents and capitals) and a **sort** button. Sorting merges equal stacks and orders by type; the hotbar, the weapon in hand and an open bag do not move. The server does the sorting.
+- Rarity: add `"rarity":"uncommon"`, `"rare"`, `"epic"` or `"legendary"` to an item's advanced data (rsg-admin item editor). The slot gets a tint and one to four diamonds.
+- Appearance button: accent colour, slot size, centre or side layout, rarity colours on or off. Saved per player on their own PC. The side layout moves the panels to the right; it does not let you walk with the inventory open.
+- Item notices (`+2 Water`) when your items change while the inventory is closed. Switch: `Config.ItemAlerts`.
+- Drag an item well outside the panels to drop it. Items without a picture show an icon for their type.
+- While you type in the search or amount box the game ignores keys (push-to-talk pauses until you leave the box).

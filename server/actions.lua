@@ -137,6 +137,25 @@ Callback.register('move', function(src, d)
     return view(src)
 end)
 
+-- Tidies the player's own pockets. The hotbar, the weapon in hand and an open bag stay where they are.
+local sorted = {} -- src -> last sort (cleared on drop: Enhanced reuses server IDs)
+AddEventHandler('playerDropped', function() sorted[source] = nil end)
+AddEventHandler('rsg-core:server:playerUnloaded', function(src) sorted[src] = nil end)
+
+Callback.register('sort', function(src)
+    if not Inventory.canAct(src) or Inventory.busy(src) then return false end
+    local now = GetGameTimer()
+    if sorted[src] and now - sorted[src] < 1000 then return view(src) end
+    sorted[src] = now
+    local inv, keep = list[src], {}
+    for slot = 1, Config.HotbarSlots do keep[slot] = true end
+    if Weapons.current(src) then keep[Weapons.equipped[src].slot] = true end
+    local _, o = Inventory.other(src)
+    if o and o.type == 'container' then keep[o.slot] = true end
+    if Container.sort(inv, keep) then Inventory.changed(inv, src) end
+    return view(src)
+end)
+
 Callback.register('drop', function(src, d)
     if type(d) ~= 'table' or not Inventory.canAct(src) then return false end
     local inv, slot, count = list[src], int(d.slot), int(d.count)
@@ -339,8 +358,15 @@ Callback.register('search', function(src)
     return view(src)
 end)
 
+local lastSync = {} -- src -> time of the last drop sync (a client may ask again after a restart, not in a loop)
 RegisterNetEvent('rsg-inventory:server:syncDrops', function()
+    local src = source
+    local now = GetGameTimer()
+    if lastSync[src] and now - lastSync[src] < 5000 then return end
+    lastSync[src] = now
     for id, inv in pairs(list) do
-        if inv.type == 'drop' then TriggerClientEvent('rsg-inventory:client:drop', source, id, inv.coords) end
+        if inv.type == 'drop' then TriggerClientEvent('rsg-inventory:client:drop', src, id, inv.coords) end
     end
 end)
+AddEventHandler('playerDropped', function() lastSync[source] = nil end)
+AddEventHandler('rsg-core:server:playerUnloaded', function(src) lastSync[src] = nil end)

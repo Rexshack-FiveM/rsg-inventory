@@ -13,7 +13,7 @@ local function defs()
         local buttons
         for i, b in ipairs(d.buttons or {}) do buttons = buttons or {} buttons[i] = b.label end
         t[name] = { label = d.label, weight = d.weight, stack = d.stack, image = d.image or (name .. '.webp'), description = d.description,
-            degrade = d.degrade, usable = (d.use or d.weapon or d.component or d.container) and true or nil, weapon = d.weapon and true or nil,
+            degrade = d.degrade, category = d.category, rarity = d.rarity, usable = (d.use or d.weapon or d.component or d.container) and true or nil, weapon = d.weapon and true or nil,
             container = d.container and true or nil, buttons = buttons }
     end
     return t
@@ -66,12 +66,52 @@ CreateThread(function()
     end
 end)
 
+local statusRun = 0 -- only the newest status loop keeps running
+
+-- The bar above the inventory: who you are, how you are doing and your money.
+local function status()
+    local d = exports['rsg-core']:GetPlayerData()
+    if not d then return nil end
+    local ped = PlayerPedId()
+    local ci, money, m = d.charinfo or {}, d.money or {}, d.metadata or {}
+    local max = math.max(101, GetEntityMaxHealth(ped))
+    return {
+        id = GetPlayerServerId(PlayerId()), name = ('%s %s'):format(ci.firstname or '', ci.lastname or ''), job = d.job and d.job.label or nil,
+        health = math.floor(math.max(0, math.min(100, (GetEntityHealth(ped) - 100) / (max - 100) * 100)) + 0.5),
+        armour = GetPedArmour(ped), hunger = tonumber(m.hunger) or 0, thirst = tonumber(m.thirst) or 0,
+        cash = money.cash or 0, bank = money.bank or 0,
+    }
+end
+
 local function show(data)
     if not data or not data.player then return end
+    local first = not Client.open
     Client.open, uiFocus = true, true
     applyNuiFocus(true)
-    SendNUIMessage({ action = 'open', data = data })
+    local now = status()
+    SendNUIMessage({ action = 'open', data = data, status = now })
+    if not first then return end
+    statusRun = statusRun + 1
+    local run = statusRun
+    CreateThread(function()
+        local last = json.encode(now)
+        while Client.open and run == statusRun do
+            Wait(1000)
+            local s = Client.open and run == statusRun and status()
+            local key = s and json.encode(s)
+            if key and key ~= last then
+                last = key
+                SendNUIMessage({ action = 'status', status = s })
+            end
+        end
+    end)
 end
+
+-- While a text box has the cursor the game gets no keys, so typing cannot raise your hands or lock your car.
+RegisterNUICallback('typing', function(data, cb)
+    cb({})
+    if uiFocus and Config.AllowPushToTalkWhileOpen then SetNuiFocusKeepInput(not (data and data.on == true)) end
+end)
 
 local function closed()
     if not Client.open then return end
@@ -176,7 +216,7 @@ end, false)
 local handsUp = false
 RegisterCommand('handsup', function()
     local ped = PlayerPedId()
-    if not loggedIn or IsEntityDead(ped) or IsPedInAnyVehicle(ped, false) then return end
+    if Client.open or not loggedIn or IsEntityDead(ped) or IsPedInAnyVehicle(ped, false) then return end
     handsUp = not handsUp
     if handsUp then
         RequestAnimDict('missminuteman_1ig_2')
@@ -233,7 +273,7 @@ local function nearestPlayer()
     return best
 end
 
-for _, name in ipairs({ 'move', 'drop', 'use', 'give', 'detach' }) do
+for _, name in ipairs({ 'move', 'drop', 'use', 'give', 'detach', 'sort' }) do
     RegisterNUICallback(name, function(data, cb)
         if name == 'give' then data.target = nearestPlayer() end
         if name == 'use' or name == 'detach' then data = data.slot end
@@ -272,6 +312,33 @@ end)
 
 AddEventHandler('onResourceStop', function(res)
     if res == GetCurrentResourceName() and uiFocus then applyNuiFocus(false) end
+end)
+
+-- Item notices ("+2 Water") while the inventory is closed: the new totals are compared with the last ones.
+local function totals(items)
+    local out = {}
+    for _, it in pairs(items or {}) do out[it.name] = (out[it.name] or 0) + it.count end
+    return out
+end
+local known
+do
+    local d = GetResourceState('rsg-core') == 'started' and exports['rsg-core']:GetPlayerData()
+    if d then known = totals(d.items) end
+end
+AddEventHandler('rsg-core:client:dataChanged', function(data)
+    if not data then known = nil return end
+    local now = totals(data.items)
+    if known and Config.ItemAlerts and not Client.open then
+        local changes = {}
+        for name, n in pairs(now) do
+            if n ~= (known[name] or 0) then changes[#changes + 1] = { name = name, diff = n - (known[name] or 0) } end
+        end
+        for name, n in pairs(known) do
+            if not now[name] then changes[#changes + 1] = { name = name, diff = -n } end
+        end
+        if #changes > 0 then SendNUIMessage({ action = 'changes', changes = changes }) end
+    end
+    known = now
 end)
 
 -- Client exports.

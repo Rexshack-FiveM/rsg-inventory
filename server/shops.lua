@@ -35,7 +35,7 @@ function Shops.open(src, key, index)
     if not loc or not near(src, loc, Config.ShopDistance + 1.0) then return end
     if not Inventory.hasGroup(src, shop.groups) then return Inventory.notify(src, 'no_access') end
     if Hooks.run('openInventory', { source = src, inventoryId = key, inventoryType = 'shop' }) == false then return end
-    Inventory.setOpen(src, 'shop', key, { coords = loc, dist = Config.ShopDistance + 1.5, data = shopView(key) })
+    Inventory.setOpen(src, 'shop', key, { coords = loc, dist = Config.ShopDistance + 1.5, data = shopView(key), check = Inventory.groupCheck(shop.groups) })
 end
 
 local function pay(src, inv, currency, amount, reason)
@@ -108,7 +108,7 @@ function Crafting.open(src, key, index)
     if not loc or not near(src, loc, Config.CraftDistance + 1.0) then return end
     if not Inventory.hasGroup(src, bench.groups) then return Inventory.notify(src, 'no_access') end
     if Hooks.run('openInventory', { source = src, inventoryId = key, inventoryType = 'crafting' }) == false then return end
-    Inventory.setOpen(src, 'crafting', key, { coords = loc, dist = Config.CraftDistance + 1.5, data = benchView(key) })
+    Inventory.setOpen(src, 'crafting', key, { coords = loc, dist = Config.CraftDistance + 1.5, data = benchView(key), check = Inventory.groupCheck(bench.groups) })
 end
 
 local function hasIngredients(inv, recipe, count)

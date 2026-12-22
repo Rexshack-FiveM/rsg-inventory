@@ -16,6 +16,7 @@ Config = {
     SearchDistance = 2.0,
     HandsUpKey = 'X', -- '' leaves /handsup unbound
     HotbarKey = 'Z', -- shows the hotbar
+    ItemAlerts = true, -- "+2 Water" notices on screen when your items change while the inventory is closed
     ReloadKey = 'R',
     CashItem = 'money', -- the item that is the player's rsg-core cash; false turns this off (needs rsg-core 2.3.1)
 }
