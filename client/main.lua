@@ -135,6 +135,9 @@ local function ready()
 end
 Client.ready = ready
 
+-- For the keys: while another script's page is open, a typed letter or number still reaches the key bindings.
+function Client.keysFree() return not Client.open and not IsNuiFocused() end
+
 -- Picks what the inventory key opens next to the player inventory.
 local function trunkVehicle(pos)
     for _, veh in ipairs(GetGamePool('CVehicle')) do
@@ -182,7 +185,7 @@ local function context()
 end
 
 RegisterCommand('inventory', function()
-    if not Client.open and ready() then show(Callback.await('open', context())) end
+    if Client.keysFree() and ready() then show(Callback.await('open', context())) end
 end, false)
 RegisterKeyMapping('inventory', L('open_inventory'), 'keyboard', 'TAB')
 
@@ -197,7 +200,7 @@ end
 
 for i = 1, Config.HotbarSlots do
     RegisterCommand('hotbar' .. i, function()
-        if not Client.open and ready() then
+        if Client.keysFree() and ready() then
             Callback.await('use', i)
             flashHotbar()
         end
@@ -205,7 +208,7 @@ for i = 1, Config.HotbarSlots do
     RegisterKeyMapping('hotbar' .. i, L('hotbar') .. ' ' .. i, 'keyboard', tostring(i))
 end
 
-RegisterCommand('showhotbar', function() if not Client.open and loggedIn then flashHotbar() end end, false)
+RegisterCommand('showhotbar', function() if Client.keysFree() and loggedIn then flashHotbar() end end, false)
 RegisterKeyMapping('showhotbar', L('show_hotbar'), 'keyboard', Config.HotbarKey)
 
 RegisterCommand('search', function()
@@ -216,7 +219,7 @@ end, false)
 local handsUp = false
 RegisterCommand('handsup', function()
     local ped = PlayerPedId()
-    if Client.open or not loggedIn or IsEntityDead(ped) or IsPedInAnyVehicle(ped, false) then return end
+    if not Client.keysFree() or not loggedIn or IsEntityDead(ped) or IsPedInAnyVehicle(ped, false) then return end
     handsUp = not handsUp
     if handsUp then
         RequestAnimDict('missminuteman_1ig_2')

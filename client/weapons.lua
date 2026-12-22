@@ -57,7 +57,7 @@ local function report(wait)
 end
 
 RegisterCommand('reloadweapon', function()
-    if current and not current.throwable and not Client.open and Client.ready() then
+    if current and not current.throwable and Client.keysFree() and Client.ready() then
         current.ammo = math.min(current.ammo, GetAmmoInPedWeapon(PlayerPedId(), current.hash))
         report(true)
         Callback.await('reload')

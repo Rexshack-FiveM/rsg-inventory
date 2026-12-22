@@ -22,7 +22,7 @@ Grid inventory with weight, stacks and per-slot metadata. It covers the hotbar, 
 | `client/*.lua` | Opening, keys, weapons, progress bar, drops, blips and markers |
 
 ## Configuration
-Settings: `shared/config.lua`. Keys (rebindable in the game's key settings): TAB opens, 1-5 use the hotbar, Z shows the hotbar, R reloads, X raises hands. `/search` searches the closest player.
+Settings: `shared/config.lua`. Keys (rebindable in the game's key settings): TAB opens, 1-5 use the hotbar, Z shows the hotbar, R reloads, X raises hands. Key bindings do nothing while another script's page is open, so typing there no longer sets them off. `/search` searches the closest player.
 
 | Option | Default | Description |
 | --- | --- | --- |

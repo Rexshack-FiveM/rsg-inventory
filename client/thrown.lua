@@ -14,8 +14,8 @@ local function send()
         while name do
             -- false: too soon after the last one, or no answer. Tried again until the server has it.
             if Callback.await('thrown', name, n) then
-                unsent[name] = unsent[name] - n
-                if unsent[name] <= 0 then unsent[name] = nil end
+                local left = (unsent[name] or 0) - n -- the list is emptied when the character logs out meanwhile
+                unsent[name] = left > 0 and left or nil
             end
             Wait(150)
             name, n = next(unsent)
