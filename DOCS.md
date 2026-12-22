@@ -57,7 +57,7 @@ Items are stored in the `rsg_items` table, not in a file. The default items are 
 - `/itemset [name] {json}`: the whole definition as JSON, for anything beyond the basics. It replaces the item if it exists, for example `/itemset water {"label":"Water","weight":500,"stack":10,"use":{"thirst":30,"time":2500}}`. Positions in `prop` are written as `{"x":0.12,"y":0.008,"z":0.03}`.
 - `/deleteitem [name]`: deletes a definition. Copies players already own stay in their inventories (shown by name) and work again if the item is re-created. The `Config.CashItem` item cannot be deleted.
 
-Other resources can use the `AddItemDefinition`, `RemoveItemDefinition` and `ReloadItems` exports. `ReloadItems` re-reads the table after you edit it in the database by hand. Names use letters, digits, `_` and `-` (up to 50). Weapons and bags always have `stack = 1`.
+Other resources can use the `AddItemDefinition`, `RemoveItemDefinition` and `ReloadItems` exports. `ReloadItems` re-reads the table after you edit it in the database by hand. Names use letters, digits, `_` and `-` (up to 50). Weapons and bags always have `stack = 1`, except thrown weapons.
 
 A definition has these fields. Required: `label`, `weight` (grams), `stack`. Optional:
 - `description`, `image` (file name or web address)
@@ -66,7 +66,7 @@ A definition has these fields. Required: `label`, `weight` (grams), `stack`. Opt
 - `use = { hunger, thirst, health, time, anim = { dict, clip, flag }, prop = { model, bone, pos, rot }, consume, event, serverEvent }`. `consume` is 1 by default (take one), 0 keeps the item, a fraction such as 0.1 takes 10% durability. `event` is a client event and `serverEvent` a server event; both receive the item.
 - `buttons = { { label = 'Read', event = 'my:client:read' } }`: extra right-click options that fire a client event with the slot.
 - `container = { slots, weight, whitelist, blacklist }`: a bag. Bags cannot hold other bags.
-- `weapon = { hash, ammo, clip, wear }`: a weapon. `ammo` is the ammo item, `clip` how much one reload loads, `wear` durability lost per shot.
+- `weapon = { hash, ammo, clip, wear }`: a weapon. `ammo` is the ammo item, `clip` how much one reload loads, `wear` durability lost per shot. Thrown weapons: see 2.9.0.
 - `component = { hash, weapons = { weapon_pistol = true } }`: an attachment, used while holding a matching weapon.
 
 ### Metadata
@@ -163,14 +163,14 @@ Stashes, bags and vehicle storage nobody has used for 10 minutes are unloaded on
 `rsg_stashes` holds stashes, personal stashes, bags, confiscated items and (with `PersistVehicles`) trunks and gloveboxes. Player items are stored with the character. `rsg_items` holds the item definitions: `name`, `label`, `weight`, `stack`, `description`, `image`, `degrade`, and `data` (JSON for `use`, `buttons`, `close`, `container`, `weapon`, `component`). Both tables are created on start, and the default items are added when `rsg_items` is empty. Set `Config.AutoDatabase = false` to import `sql/rsg-inventory.sql` and then `sql/rsg-inventory-items.sql` yourself (the items file only adds missing items).
 
 ## Security
-Transfers between two saved inventories (player, stash, bag, another player) save both straight away, source first, so a server crash can lose an item but never double it. Weapons and bags never stack.
+Transfers between two saved inventories (player, stash, bag, another player) save both straight away, source first, so a server crash can lose an item but never double it. Weapons (except thrown ones) and bags never stack.
 The server checks every action: distance, routing bucket, job and grade, stock, money, weight, slots and timings for timed use. The client only reports ammo going down. Dumpsters cannot be checked against map props on the server, so a dumpster is a temporary stash where the player stands. `OpenStash` and `ForceOpenInventory` skip access checks, so the calling resource must check first.
 
 ## Languages
 en, de, el, es, fr, ja, nl, pl, pt-br, ro
 
 ## Known limitations
-Not yet run on a live Enhanced server. Item labels are not translated. Shop stock resets on restart. Throwable weapons (grenades) are not supported yet.
+Not yet run on a live Enhanced server. Item labels are not translated. Shop stock resets on restart. Only sticky bombs are set up as a thrown weapon.
 
 ## Upgrading from 2.1
 Update rsg-core to 2.3.1 as well, for the cash item. Saved items keep working; old weapons get a serial the first time they are equipped. `OpenStash(src, id)` still works for stash ids you choose. `Config` moved to `shared/config.lua`.
@@ -223,3 +223,21 @@ Default weights in grams, per single item:
 | `ammo_9` | 8 | 12 |
 
 The default items are only added while `rsg_items` is empty, so an existing server keeps its old weights. Run `sql/update-item-weights.sql` once on the database, then restart rsg-inventory. It changes an item only while it still has the old default weight, so weights set in the rsg-admin item editor are kept. A backpack someone already owns shows its new weight after its contents next change.
+
+## 2.9.0: thrown weapons (sticky bombs)
+
+- New item `weapon_stickybomb` (600 g, stacks to 5), sold at Ammu-Nation for $250. Use it to hold it, throw it, press `G` (`Config.DetonateControl`) to set off all bombs you have out. To stop selling them, take the entry out of `Config.Shops.ammunation`.
+- Every bomb thrown is taken from the inventory by the server.
+- With rsg-anticheat you need 1.3.0 or newer: older versions ban whoever uses one.
+- A server that already has items gets the new one from rsg-securityvan, or by running `sql/add-sticky-bomb.sql` once.
+
+### Thrown weapons
+`weapon = { hash = 'WEAPON_STICKYBOMB', throwable = true, explosion = 2 }`. `explosion` is the game's number for the explosion type. Thrown weapons stack, and have no serial, durability or attachments. Another one, such as a grenade, also has to be added to `Config.ThrownWeapons` in rsg-anticheat.
+
+The client reports a throw, and the server takes the item and notes that one bomb is out. Every explosion of that type uses one up; if it comes in before the report, the item is taken right then. An explosion with no bomb behind it is not real.
+- Server export `UseThrown(src, explosionType, x, y, z)`: true when this explosion was paid for with an item. Meant for rsg-anticheat, once per explosion.
+- Server export `HasThrown(src, weaponName)`: true when the player has one, has one lying somewhere, or was near a real blast in the last 30 seconds.
+- Server event `rsg-inventory:server:blast (src, weaponName, position)`: a real bomb went off. It is not a net event, so clients cannot fire it.
+- Throws are logged to Discord (`throw`).
+
+In a vehicle `G` is also the default engine key of rsg-dealership; players can rebind that one in the game's key settings.

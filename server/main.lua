@@ -122,7 +122,7 @@ Inventory.random = random
 function Inventory.metadata(name, metadata)
     local def = Items[name]
     metadata = Container.copy(metadata) or {}
-    if def.weapon then
+    if def.weapon and not def.weapon.throwable then
         metadata.durability = metadata.durability or 100
         metadata.components = metadata.components or {}
         if def.weapon.ammo then metadata.ammo = metadata.ammo or 0 end
@@ -325,10 +325,12 @@ AddEventHandler('rsg-core:server:playerLoaded', loadPlayer)
 AddEventHandler('rsg-core:server:playerUnloaded', function(src)
     list[src], open[src], Inventory.ui[src], Inventory.pending[src] = nil, nil, nil, nil
     Weapons.equipped[src] = nil
+    Thrown.forget(src)
 end)
 AddEventHandler('playerDropped', function()
     local src = source
     open[src], Inventory.ui[src], Inventory.pending[src] = nil, nil, nil
+    Thrown.forget(src)
 end)
 
 -- Personal stashes ('<stash>:<citizenid>') and the confiscated store ('confiscated:<citizenid>') go with a deleted character.

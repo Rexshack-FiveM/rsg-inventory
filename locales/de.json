@@ -84,5 +84,6 @@
   "rarity_uncommon": "Ungewöhnlich",
   "rarity_rare": "Selten",
   "rarity_epic": "Episch",
-  "rarity_legendary": "Legendär"
+  "rarity_legendary": "Legendär",
+  "detonate": "Drücke ~INPUT_DETONATE~, um deine Bomben zu zünden"
 }

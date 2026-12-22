@@ -8,7 +8,9 @@ function Weapons.current(src)
     local e, inv = equipped[src], list[src]
     if not e or not inv then return nil end
     local it = inv.items[tostring(e.slot)]
-    if it and it.metadata and it.metadata.serial == e.serial then return it, e end
+    if e.hand then -- a thrown weapon has no serial
+        if it and it.name == e.name then return it, e end
+    elseif it and it.metadata and it.metadata.serial == e.serial then return it, e end
 end
 
 function Weapons.disarm(src)
@@ -19,7 +21,9 @@ end
 -- After the player's inventory changed: follow a weapon that moved slots, or take it away.
 function Weapons.check(src)
     local e = equipped[src]
-    if not e or Weapons.current(src) then return end
+    if not e then return end
+    if e.hand then return Thrown.check(src, e) end
+    if Weapons.current(src) then return end
     local inv = list[src]
     for i = 1, inv.slots do
         local it = inv.items[tostring(i)]
@@ -41,6 +45,7 @@ function Weapons.toggle(src, slot)
     local inv = list[src]
     local it = inv.items[tostring(slot)]
     if equipped[src] and equipped[src].slot == slot then return Weapons.disarm(src) end
+    if Items[it.name].weapon.throwable then return Thrown.equip(src, slot, it) end
     -- Items saved before metadata existed get it now.
     if not it.metadata or not it.metadata.serial then
         it.metadata = Inventory.metadata(it.name, it.metadata)

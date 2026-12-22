@@ -84,5 +84,6 @@
   "rarity_uncommon": "Ongewoon",
   "rarity_rare": "Zeldzaam",
   "rarity_epic": "Episch",
-  "rarity_legendary": "Legendarisch"
+  "rarity_legendary": "Legendarisch",
+  "detonate": "Druk op ~INPUT_DETONATE~ om je bommen te laten ontploffen"
 }

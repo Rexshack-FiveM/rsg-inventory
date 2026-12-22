@@ -1,14 +1,14 @@
 fx_version 'cerulean'
 game 'gta5'
 name 'rsg-inventory'
-version '2.8.1'
+version '2.9.0'
 repository 'https://github.com/Rexshack-FiveM/rsg-inventory'
 description 'RSG grid inventory'
 shared_scripts { '@rsg-core/shared/locale.lua', '@rsg-core/shared/callback.lua', 'shared/config.lua' }
-client_scripts { 'client/main.lua', 'client/world.lua', 'client/weapons.lua', 'client/progress.lua' }
+client_scripts { 'client/main.lua', 'client/world.lua', 'client/thrown.lua', 'client/weapons.lua', 'client/progress.lua' }
 server_scripts {
     '@oxmysql/lib/MySQL.lua', '@rsg-core/shared/economy.lua', 'server/database.lua', 'server/items.lua', 'server/container.lua', 'server/hooks.lua', 'server/main.lua', 'server/cash.lua',
-    'server/weapons.lua', 'server/actions.lua', 'server/shops.lua', 'server/api.lua',
+    'server/weapons.lua', 'server/thrown.lua', 'server/actions.lua', 'server/shops.lua', 'server/api.lua',
 }
 ui_page 'html/index.html'
 files { 'html/*', 'html/images/*.webp', 'locales/*.json' }

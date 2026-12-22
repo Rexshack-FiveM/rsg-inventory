@@ -84,5 +84,6 @@
   "rarity_uncommon": "アンコモン",
   "rarity_rare": "レア",
   "rarity_epic": "エピック",
-  "rarity_legendary": "レジェンダリー"
+  "rarity_legendary": "レジェンダリー",
+  "detonate": "~INPUT_DETONATE~ を押して爆弾を起爆する"
 }

@@ -84,5 +84,6 @@
   "rarity_uncommon": "Ασυνήθιστο",
   "rarity_rare": "Σπάνιο",
   "rarity_epic": "Επικό",
-  "rarity_legendary": "Θρυλικό"
+  "rarity_legendary": "Θρυλικό",
+  "detonate": "Πάτησε ~INPUT_DETONATE~ για να πυροδοτήσεις τις βόμβες σου"
 }

@@ -18,6 +18,7 @@ Config = {
     HotbarKey = 'Z', -- shows the hotbar
     ItemAlerts = true, -- "+2 Water" notices on screen when your items change while the inventory is closed
     ReloadKey = 'R',
+    DetonateControl = 47, -- INPUT_DETONATE (G): sets off the sticky bombs a player has thrown
     CashItem = 'money', -- the item that is the player's rsg-core cash; false turns this off (needs rsg-core 2.3.1)
 }
 
@@ -67,7 +68,8 @@ Config.Shops = {
         locations = { vector3(-662.18, -934.961, 21.829), vector3(810.25, -2157.6, 29.62), vector3(1693.44, 3760.16, 34.71), vector3(-330.24, 6083.88, 31.45),
             vector3(252.63, -50.0, 69.94), vector3(22.56, -1109.89, 29.8), vector3(2567.69, 294.38, 108.73), vector3(-1117.58, 2698.61, 18.55), vector3(842.44, -1033.42, 28.19) },
         items = { { name = 'ammo_9', price = 5 }, { name = 'weapon_knife', price = 200 }, { name = 'weapon_bat', price = 100 },
-            { name = 'weapon_pistol', price = 1000 }, { name = 'at_flashlight', price = 150 } },
+            { name = 'weapon_pistol', price = 1000 }, { name = 'at_flashlight', price = 150 },
+            { name = 'weapon_stickybomb', price = 250 } }, -- take this entry out to stop selling sticky bombs
     },
     armory = {
         label = 'Police Armory', currency = 'bank', groups = { police = 0 },

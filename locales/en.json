@@ -84,5 +84,6 @@
   "rarity_uncommon": "Uncommon",
   "rarity_rare": "Rare",
   "rarity_epic": "Epic",
-  "rarity_legendary": "Legendary"
+  "rarity_legendary": "Legendary",
+  "detonate": "Press ~INPUT_DETONATE~ to set off your bombs"
 }

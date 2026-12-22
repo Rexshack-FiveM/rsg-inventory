@@ -54,6 +54,7 @@ local function validate(name, def)
     if def.buttons ~= nil and type(def.buttons) ~= 'table' then return nil, 'buttons must be a list' end
     if def.close ~= nil and type(def.close) ~= 'boolean' then return nil, 'close must be true or false' end
     if def.weapon ~= nil and (type(def.weapon) ~= 'table' or not text(def.weapon.hash, 80)) then return nil, 'weapon needs a hash' end
+    if def.weapon and def.weapon.throwable and def.weapon.explosion ~= nil and not int(def.weapon.explosion, 0) then return nil, 'explosion must be the number of an explosion type' end
     if def.component ~= nil and (type(def.component) ~= 'table' or not text(def.component.hash, 80) or type(def.component.weapons) ~= 'table') then
         return nil, 'component needs a hash and weapons'
     end
@@ -64,8 +65,8 @@ local function validate(name, def)
     for k, v in pairs(def) do out[k] = revive(plain(v)) end
     out.weight, out.stack = weight, stack
     if out.degrade then out.degrade = int(out.degrade, 1) end
-    -- One container id or serial per item: weapons and bags never stack.
-    if out.weapon or out.container then out.stack = 1 end
+    -- One container id or serial per item: weapons and bags never stack. Thrown weapons have no serial, so they do.
+    if (out.weapon and not out.weapon.throwable) or out.container then out.stack = 1 end
     return out
 end
 

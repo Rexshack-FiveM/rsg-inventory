@@ -14,8 +14,9 @@ RegisterNetEvent('rsg-inventory:client:equip', function(w)
     SetPedAmmo(ped, hash, w.ammo)
     for _, c in ipairs(w.components) do GiveWeaponComponentToPed(ped, hash, GetHashKey(c)) end
     SetCurrentPedWeapon(ped, hash, true)
-    current = { slot = w.slot, name = w.name, hash = hash, ammo = w.ammo }
-    reported = w.ammo
+    current = { slot = w.slot, name = w.name, hash = hash, ammo = w.ammo, throwable = w.throwable }
+    if w.throwable then current.ammo = math.min(w.ammo, GetAmmoInPedWeapon(ped, hash)) end -- the game holds no more than its own limit
+    reported = current.ammo
 end)
 
 local function disarm()
@@ -29,6 +30,13 @@ AddEventHandler('rsg-core:client:dataChanged', function(d) if not d then disarm(
 RegisterNetEvent('rsg-inventory:client:ammo', function(ammo)
     if not current then return end
     local ped = PlayerPedId()
+    if current.throwable then
+        ammo = math.max(0, ammo - Thrown.unsent(current.name)) -- the server does not know about these yet
+        SetPedAmmo(ped, current.hash, ammo)
+        current.ammo = GetAmmoInPedWeapon(ped, current.hash)
+        reported = current.ammo
+        return
+    end
     SetPedAmmo(ped, current.hash, ammo)
     current.ammo, reported = ammo, ammo
     MakePedReload(ped)
@@ -41,7 +49,7 @@ end)
 
 -- wait = true sends it before returning, so a reload right after sees the right count.
 local function report(wait)
-    if not current or current.ammo == reported then return end
+    if not current or current.throwable or current.ammo == reported then return end
     reported = current.ammo
     lastReport = GetGameTimer()
     local ammo = current.ammo
@@ -49,7 +57,7 @@ local function report(wait)
 end
 
 RegisterCommand('reloadweapon', function()
-    if current and not Client.open and Client.ready() then
+    if current and not current.throwable and not Client.open and Client.ready() then
         current.ammo = math.min(current.ammo, GetAmmoInPedWeapon(PlayerPedId(), current.hash))
         report(true)
         Callback.await('reload')
@@ -79,7 +87,19 @@ CreateThread(function()
             if now > check then
                 check = now + 250
                 local ped = PlayerPedId()
-                if current then
+                if current and current.throwable then
+                    local ammo = GetAmmoInPedWeapon(ped, current.hash)
+                    local lost = not HasPedGotWeapon(ped, current.hash, false)
+                    -- Without the weapon only the last one can have been thrown. More than that was taken by another script.
+                    if ammo < current.ammo and (not lost or current.ammo == 1) then
+                        Thrown.add(current.name, current.hash, current.ammo - ammo)
+                        current.ammo = ammo
+                    end
+                    if IsEntityDead(ped) or lost then
+                        disarm()
+                        CreateThread(function() Callback.await('holster') end)
+                    end
+                elseif current then
                     if IsEntityDead(ped) or not HasPedGotWeapon(ped, current.hash, false) then
                         report()
                         disarm()

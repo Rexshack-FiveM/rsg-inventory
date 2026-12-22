@@ -40,3 +40,10 @@ New client export `GetItemLabel(name)`, used by the rsg-hud weapon display.
 
 - More realistic default weights (grams): bread 400, bandage 50, phone 200, lockpick 50, outfit bag 2000, backpack 900, 9mm round 12. The other items were already realistic.
 - A server that already has items keeps its old weights. Run `sql/update-item-weights.sql` once on the database, then restart rsg-inventory. Weights you changed yourself are not touched.
+
+## 2.9.0: thrown weapons (sticky bombs)
+
+- New item `weapon_stickybomb` (600 g, stacks to 5), sold at Ammu-Nation for $250. Use it to hold it, throw it, press `G` (`Config.DetonateControl`) to set off all bombs you have out. To stop selling them, take the entry out of `Config.Shops.ammunation`.
+- Every bomb thrown is taken from the inventory by the server.
+- With rsg-anticheat you need 1.3.0 or newer: older versions ban whoever uses one.
+- A server that already has items gets the new one from rsg-securityvan, or by running `sql/add-sticky-bomb.sql` once.

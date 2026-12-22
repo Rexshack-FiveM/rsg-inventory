@@ -84,5 +84,6 @@
   "rarity_uncommon": "Neobișnuit",
   "rarity_rare": "Rar",
   "rarity_epic": "Epic",
-  "rarity_legendary": "Legendar"
+  "rarity_legendary": "Legendar",
+  "detonate": "Apasă ~INPUT_DETONATE~ pentru a-ți detona bombele"
 }
