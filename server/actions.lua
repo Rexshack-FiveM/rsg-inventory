@@ -254,6 +254,11 @@ Callback.register('use', function(src, slot)
     local def = item and Items[item.name]
     if not def or not Inventory.canAct(src) or Inventory.busy(src) then return false end
     if Hooks.run('usingItem', { source = src, inventoryId = src, item = Container.copy(item), slot = slot }) == false then return view(src) end
+    -- Hooks may yield, so read the slot again before touching it.
+    if not live(inv) then return false end
+    local name = item.name
+    item = inv.items[tostring(slot)]
+    if not item or item.name ~= name or Items[name] ~= def or Inventory.busy(src) then return view(src) end
     local w = Weapons.current(src)
     if def.weapon then Weapons.toggle(src, slot)
     elseif def.component then Weapons.attach(src, slot)

@@ -12,10 +12,10 @@ end
 -- o.target: another player involved. o.count: amounts of Config.LogAlertCount or more are marked as a warning.
 function Inventory.log(src, event, title, fields, o)
     o = o or {}
-    local list = {}
-    for _, f in ipairs(fields or {}) do list[#list + 1] = { name = f[1], value = tostring(f[2]) } end
+    local out = {}
+    for _, f in ipairs(fields or {}) do out[#out + 1] = { name = f[1], value = tostring(f[2]) } end
     local level = o.level or ((o.count or 0) >= Config.LogAlertCount and 'warn') or 'info'
-    exports['rsg-core']:Log('inventory', event, { src = src and src > 0 and src or nil, target = o.target, title = title, text = o.text, level = level, fields = list })
+    exports['rsg-core']:Log('inventory', event, { src = src and src > 0 and src or nil, target = o.target, title = title, text = o.text, level = level, fields = out })
 end
 
 -- json turns numeric keys into strings and may drop holes; keep string keys and valid entries only.

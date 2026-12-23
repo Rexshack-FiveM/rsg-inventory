@@ -1,4 +1,4 @@
-# rsg-inventory 2.8.1
+# rsg-inventory 2.11.1
 
 > **For FiveM for GTA V Enhanced only.** Not tested on FiveM Legacy, and not for RedM.
 
@@ -57,3 +57,8 @@ New client export `GetItemLabel(name)`, used by the rsg-hud weapon display.
 
 - New item `blowtorch` (1,200 g, stacks to 2), sold at YouTool for $250 and used in rsg-paletoheist. To stop selling it, take the entry out of `Config.Shops.tools`.
 - A server that already has items gets it from rsg-paletoheist, or by running `sql/add-blowtorch.sql` once.
+
+## 2.11.1: fixes
+
+- Using an item reads the slot again after the `usingItem` hook, so an item that was moved in the meantime is not used.
+- The markers of shops, benches and stashes are only worked out again when the job or grade changes, not with every dollar or shot.

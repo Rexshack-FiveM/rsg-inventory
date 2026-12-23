@@ -34,11 +34,10 @@ RegisterNetEvent('rsg-inventory:client:drop', function(id, coords)
     drops[id] = coords and { coords = coords } or nil
 end)
 
-local function allowed(groups)
+local function allowed(groups, job)
     if not groups then return true end
-    local d = exports['rsg-core']:GetPlayerData()
-    local min = d and groups[d.job.name]
-    return min ~= nil and (d.job.grade or 0) >= min
+    local min = job and groups[job.name]
+    return min ~= nil and (job.grade or 0) >= min
 end
 
 local function addBlips()
@@ -61,22 +60,26 @@ local function addBlips()
     end
 end
 
--- Points the player may open, for markers and help text.
-local points = {}
-local function buildPoints()
-    points = {}
+-- Points the player may open, for markers and help text. Only made again when the job or grade changes: the record changes with
+-- every dollar and every item.
+local points, builtFor = {}, nil
+local function buildPoints(data)
+    local job = data and data.job
+    local key = job and ('%s:%s'):format(job.name, job.grade) or ''
+    if key == builtFor then return end
+    points, builtFor = {}, key
     for _, s in pairs(Config.Stashes) do
-        if s.coords and allowed(s.groups) then points[#points + 1] = { coords = s.coords, label = s.label, radius = s.radius or 2.0 } end
+        if s.coords and allowed(s.groups, job) then points[#points + 1] = { coords = s.coords, label = s.label, radius = s.radius or 2.0 } end
     end
     for _, list in ipairs({ { Config.Shops, Config.ShopDistance }, { Config.Crafting, Config.CraftDistance } }) do
         for _, place in pairs(list[1]) do
-            if allowed(place.groups) then
+            if allowed(place.groups, job) then
                 for _, loc in ipairs(place.locations) do points[#points + 1] = { coords = loc, label = place.label, radius = list[2] } end
             end
         end
     end
 end
-AddEventHandler('rsg-core:client:dataChanged', function(data) if data then buildPoints() end end)
+AddEventHandler('rsg-core:client:dataChanged', function(data) if data then buildPoints(data) end end)
 
 local function help(text)
     BeginTextCommandDisplayHelp('STRING')
@@ -86,7 +89,7 @@ end
 
 CreateThread(function()
     addBlips()
-    buildPoints()
+    buildPoints(exports['rsg-core']:GetPlayerData())
     TriggerServerEvent('rsg-inventory:server:syncDrops')
     while true do
         local sleep = 1000
