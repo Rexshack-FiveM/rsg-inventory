@@ -1,4 +1,4 @@
-# rsg-inventory 2.11.1
+# rsg-inventory 2.12.0
 
 > **For FiveM for GTA V Enhanced only.** Not tested on FiveM Legacy, and not for RedM.
 
@@ -62,3 +62,8 @@ New client export `GetItemLabel(name)`, used by the rsg-hud weapon display.
 
 - Using an item reads the slot again after the `usingItem` hook, so an item that was moved in the meantime is not used.
 - The markers of shops, benches and stashes are only worked out again when the job or grade changes, not with every dollar or shot.
+
+## 2.12.0: stun gun
+
+- New item `weapon_stungun` (230 g), sold to officers in the Police Armory for $150. It needs no ammo; rsg-police keeps it loaded. To stop selling it, take the entry out of `Config.Shops.armory`.
+- A server that already has items gets it from rsg-police, or by running `sql/add-stun-gun.sql` once.

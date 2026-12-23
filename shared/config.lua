@@ -76,7 +76,7 @@ Config.Shops = {
     armory = {
         label = 'Police Armory', currency = 'bank', groups = { police = 0 },
         locations = { vector3(451.51, -979.44, 30.68) },
-        items = { { name = 'ammo_9', price = 2 }, { name = 'weapon_nightstick', price = 50 }, { name = 'weapon_flashlight', price = 50 },
+        items = { { name = 'ammo_9', price = 2 }, { name = 'weapon_nightstick', price = 50 }, { name = 'weapon_stungun', price = 150 }, { name = 'weapon_flashlight', price = 50 },
             { name = 'weapon_pistol', price = 250, metadata = { serial = 'POL' } }, { name = 'at_suppressor', price = 300, grade = 1 } },
     },
 }
