@@ -246,3 +246,8 @@ In a vehicle `G` is also the default engine key of rsg-dealership; players can r
 
 - New item `sleeping_gas` (500 g, stacks to 5), sold at Ammu-Nation for $300 and used in rsg-jewelheist. To stop selling it, take the entry out of `Config.Shops.ammunation`.
 - A server that already has items gets it from rsg-jewelheist, or by running `sql/add-sleeping-gas.sql` once.
+
+## 2.11.0: blowtorch
+
+- New item `blowtorch` (1,200 g, stacks to 2), sold at YouTool for $250 and used in rsg-paletoheist. To stop selling it, take the entry out of `Config.Shops.tools`.
+- A server that already has items gets it from rsg-paletoheist, or by running `sql/add-blowtorch.sql` once.

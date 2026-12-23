@@ -61,7 +61,8 @@ Config.Shops = {
     tools = {
         label = 'YouTool', blip = { sprite = 402, colour = 69 }, currency = 'cash',
         locations = { vector3(2748.0, 3473.0, 55.67), vector3(342.99, -1298.26, 32.51) },
-        items = { { name = 'lockpick', price = 10 }, { name = 'phone', price = 300, count = 20 } },
+        items = { { name = 'lockpick', price = 10 }, { name = 'phone', price = 300, count = 20 },
+            { name = 'blowtorch', price = 250 } }, -- for the Paleto Bay bank heist (rsg-paletoheist)
     },
     ammunation = {
         label = 'Ammu-Nation', blip = { sprite = 110, colour = 69 }, currency = 'cash',
