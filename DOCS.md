@@ -241,3 +241,8 @@ The client reports a throw, and the server takes the item and notes that one bom
 - Throws are logged to Discord (`throw`).
 
 In a vehicle `G` is also the default engine key of rsg-dealership; players can rebind that one in the game's key settings.
+
+## 2.10.0: sleeping gas
+
+- New item `sleeping_gas` (500 g, stacks to 5), sold at Ammu-Nation for $300 and used in rsg-jewelheist. To stop selling it, take the entry out of `Config.Shops.ammunation`.
+- A server that already has items gets it from rsg-jewelheist, or by running `sql/add-sleeping-gas.sql` once.

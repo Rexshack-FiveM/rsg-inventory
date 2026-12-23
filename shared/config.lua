@@ -69,7 +69,8 @@ Config.Shops = {
             vector3(252.63, -50.0, 69.94), vector3(22.56, -1109.89, 29.8), vector3(2567.69, 294.38, 108.73), vector3(-1117.58, 2698.61, 18.55), vector3(842.44, -1033.42, 28.19) },
         items = { { name = 'ammo_9', price = 5 }, { name = 'weapon_knife', price = 200 }, { name = 'weapon_bat', price = 100 },
             { name = 'weapon_pistol', price = 1000 }, { name = 'at_flashlight', price = 150 },
-            { name = 'weapon_stickybomb', price = 250 } }, -- take this entry out to stop selling sticky bombs
+            { name = 'weapon_stickybomb', price = 250 }, -- take this entry out to stop selling sticky bombs
+            { name = 'sleeping_gas', price = 300 } }, -- for the jewel store heist (rsg-jewelheist)
     },
     armory = {
         label = 'Police Armory', currency = 'bank', groups = { police = 0 },

@@ -47,3 +47,8 @@ New client export `GetItemLabel(name)`, used by the rsg-hud weapon display.
 - Every bomb thrown is taken from the inventory by the server.
 - With rsg-anticheat you need 1.3.0 or newer: older versions ban whoever uses one.
 - A server that already has items gets the new one from rsg-securityvan, or by running `sql/add-sticky-bomb.sql` once.
+
+## 2.10.0: sleeping gas
+
+- New item `sleeping_gas` (500 g, stacks to 5), sold at Ammu-Nation for $300 and used in rsg-jewelheist. To stop selling it, take the entry out of `Config.Shops.ammunation`.
+- A server that already has items gets it from rsg-jewelheist, or by running `sql/add-sleeping-gas.sql` once.
