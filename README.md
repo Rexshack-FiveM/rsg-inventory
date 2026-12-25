@@ -83,3 +83,8 @@ New client export `GetItemLabel(name)`, used by the rsg-hud weapon display.
 - Ammu-Nation sells only the pistol, 9mm rounds and things that are not firearms. Sticky bombs are out of `Config.Shops.ammunation`: they come from the weapons plant (rsg-weaponplant), like every other weapon. Without that resource, put `{ name = 'weapon_stickybomb', price = 250 }` back.
 - New server event `rsg-inventory:server:weaponSold (src, shopId, itemName, serial)` for every weapon with a serial number that a shop sells.
 - 23 new items: weapons from the SNS pistol (600 g) to the heavy sniper (13,500 g), and the ammunition `ammo_45` (21 g), `ammo_shell` (45 g) and `ammo_556` (12 g). A server that already has items gets them from rsg-weaponplant, or by running `sql/add-weapon-plant.sql` once.
+
+## 2.16.0: fishing
+
+- 18 new items with pictures for rsg-fishing: `fishing_rod` (600 g), `deepsea_rod` (1,800 g), `bait_worm` (5 g), `bait_shrimp` (15 g), `bait_squid` (40 g) and 13 kinds of fish. A fish weighs what it weighs: the weight is in its metadata. They are sold and bought at the tackle shops, not in the shops here.
+- A server that already has items gets them from rsg-fishing, or by running `sql/add-fishing.sql` once.
