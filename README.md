@@ -1,4 +1,4 @@
-# rsg-inventory 2.12.0
+# rsg-inventory 2.13.0
 
 > **For FiveM for GTA V Enhanced only.** Not tested on FiveM Legacy, and not for RedM.
 
@@ -67,3 +67,8 @@ New client export `GetItemLabel(name)`, used by the rsg-hud weapon display.
 
 - New item `weapon_stungun` (230 g), sold to officers in the Police Armory for $150. It needs no ammo; rsg-police keeps it loaded. To stop selling it, take the entry out of `Config.Shops.armory`.
 - A server that already has items gets it from rsg-police, or by running `sql/add-stun-gun.sql` once.
+
+## 2.13.0: drones
+
+- New items `drone` (900 g), sold at YouTool for $1500, and `police_drone` (1,400 g), sold to officers in the Police Armory for $750. Both need rsg-drone to fly. To stop selling them, take the entries out of `Config.Shops.tools` and `Config.Shops.armory`.
+- A server that already has items gets them from rsg-drone, or by running `sql/add-drones.sql` once.

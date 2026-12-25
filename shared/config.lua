@@ -62,7 +62,8 @@ Config.Shops = {
         label = 'YouTool', blip = { sprite = 402, colour = 69 }, currency = 'cash',
         locations = { vector3(2748.0, 3473.0, 55.67), vector3(342.99, -1298.26, 32.51) },
         items = { { name = 'lockpick', price = 10 }, { name = 'phone', price = 300, count = 20 },
-            { name = 'blowtorch', price = 250 } }, -- for the Paleto Bay bank heist (rsg-paletoheist)
+            { name = 'blowtorch', price = 250 }, -- for the Paleto Bay bank heist (rsg-paletoheist)
+            { name = 'drone', price = 1500 } }, -- camera drone (rsg-drone)
     },
     ammunation = {
         label = 'Ammu-Nation', blip = { sprite = 110, colour = 69 }, currency = 'cash',
@@ -77,7 +78,8 @@ Config.Shops = {
         label = 'Police Armory', currency = 'bank', groups = { police = 0 },
         locations = { vector3(451.51, -979.44, 30.68) },
         items = { { name = 'ammo_9', price = 2 }, { name = 'weapon_nightstick', price = 50 }, { name = 'weapon_stungun', price = 150 }, { name = 'weapon_flashlight', price = 50 },
-            { name = 'weapon_pistol', price = 250, metadata = { serial = 'POL' } }, { name = 'at_suppressor', price = 300, grade = 1 } },
+            { name = 'weapon_pistol', price = 250, metadata = { serial = 'POL' } }, { name = 'at_suppressor', price = 300, grade = 1 },
+            { name = 'police_drone', price = 750 } }, -- scans people for wanted suspects (rsg-drone)
     },
 }
 Config.ShopDistance = 2.0
