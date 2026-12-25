@@ -239,6 +239,7 @@ local function updateBag(inv)
 end
 
 function Inventory.removeDrop(id)
+    if list[id] then Cash.note(-Cash.held(list[id]), 'lost:drop') end
     list[id] = nil
     for who, o in pairs(open) do
         if o.id == id then open[who] = nil Inventory.refresh(who) end
@@ -247,9 +248,10 @@ function Inventory.removeDrop(id)
 end
 
 -- Persist, then redraw everyone looking at it. 'by' already gets the new view as a reply.
-function Inventory.changed(inv, by)
+-- cashReason: why the cash in it changed, when it was made or destroyed and not moved.
+function Inventory.changed(inv, by, cashReason)
     if inv.type == 'player' then
-        Cash.reconcile(inv)
+        Cash.reconcile(inv, cashReason)
         core:SetItems(inv.id, inv.items)
         Weapons.check(inv.id)
     end

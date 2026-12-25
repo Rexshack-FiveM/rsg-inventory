@@ -3,8 +3,10 @@ local list = Inventory.list
 local core = exports['rsg-core']
 local R = Inventory.resolve
 
-local function done(inv)
-    Inventory.changed(inv)
+-- before: the cash that was in it, when the change made or destroyed items instead of moving them. The reason in the ledger is 'item'.
+local function done(inv, before)
+    if before and inv.type ~= 'player' then Cash.note(Cash.held(inv) - before, 'item') end
+    Inventory.changed(inv, nil, before and 'item' or nil)
     return true
 end
 
@@ -14,14 +16,16 @@ exports('AddItem', function(inv, name, count, metadata, slot)
     if not inv then return false, 'invalid_inventory' end
     if not Items[name] then return false, 'invalid_item' end
     count = math.tointeger(count or 1)
+    local before = Cash.held(inv)
     if not Inventory.addItem(inv, name, count, metadata, math.tointeger(slot)) then return false, 'inventory_full' end
-    return done(inv)
+    return done(inv, before)
 end)
 
 exports('RemoveItem', function(inv, name, count, metadata, slot)
     inv = R(inv)
+    local before = inv and Cash.held(inv)
     if not inv or not Container.remove(inv, name, math.tointeger(count or 1), metadata, math.tointeger(slot)) then return false end
-    return done(inv)
+    return done(inv, before)
 end)
 
 exports('CanCarryItem', function(inv, name, count, metadata)
@@ -136,8 +140,9 @@ local function clear(inv, keep)
     if type(keep) == 'string' then keep = { keep } end
     local skip = {}
     for _, n in ipairs(keep or {}) do skip[n] = true end
+    local before = Cash.held(inv)
     for k, it in pairs(inv.items) do if not skip[it.name] then inv.items[k] = nil end end
-    return done(inv)
+    return done(inv, before)
 end
 exports('ClearInventory', function(inv, keep)
     inv = R(inv)
@@ -209,6 +214,7 @@ exports('CustomDrop', function(label, items, coords, slots, weight, bucket)
     local inv = Inventory.createDrop(coords, bucket or 0, nil, slots, weight, label)
     for _, it in ipairs(items or {}) do Inventory.addItem(inv, it[1] or it.name, it[2] or it.count or 1, it[3] or it.metadata) end
     if not next(inv.items) then Inventory.removeDrop(inv.id) return false end
+    Cash.note(Cash.held(inv), 'item')
     return inv.id
 end)
 
@@ -260,15 +266,17 @@ local function adminLog(src, text) Inventory.log(src, 'admin', 'Admin inventory 
 
 RegisterCommand('giveitem', function(src, a)
     local id, count = tonumber(a[1]), math.tointeger(tonumber(a[3] or 1))
-    local ok = id and list[id] and count and Inventory.addItem(list[id], a[2], count)
-    if ok then done(list[id]) adminLog(src, ('gave %sx %s to %s'):format(count, a[2], id)) end
+    local before = id and list[id] and Cash.held(list[id])
+    local ok = before and count and Inventory.addItem(list[id], a[2], count)
+    if ok then done(list[id], before) adminLog(src, ('gave %sx %s to %s'):format(count, a[2], id)) end
     reply(src, ok, '/giveitem [id] [item] [count]')
 end, true)
 
 RegisterCommand('removeitem', function(src, a)
     local id, count = tonumber(a[1]), math.tointeger(tonumber(a[3] or 1))
-    local ok = id and list[id] and count and Container.remove(list[id], a[2], count)
-    if ok then done(list[id]) adminLog(src, ('removed %sx %s from %s'):format(count, a[2], id)) end
+    local before = id and list[id] and Cash.held(list[id])
+    local ok = before and count and Container.remove(list[id], a[2], count)
+    if ok then done(list[id], before) adminLog(src, ('removed %sx %s from %s'):format(count, a[2], id)) end
     reply(src, ok, '/removeitem [id] [item] [count]')
 end, true)
 

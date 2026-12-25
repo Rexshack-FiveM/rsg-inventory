@@ -43,7 +43,7 @@ New client export `GetItemLabel(name)`, used by the rsg-hud weapon display.
 
 ## 2.9.0: thrown weapons (sticky bombs)
 
-- New item `weapon_stickybomb` (600 g, stacks to 5), sold at Ammu-Nation for $250. Use it to hold it, throw it, press `G` (`Config.DetonateControl`) to set off all bombs you have out. To stop selling them, take the entry out of `Config.Shops.ammunation`.
+- New item `weapon_stickybomb` (600 g, stacks to 5), sold at Ammu-Nation for $250 (until 2.15.0, see there). Use it to hold it, throw it, press `G` (`Config.DetonateControl`) to set off all bombs you have out. To stop selling them, take the entry out of `Config.Shops.ammunation`.
 - Every bomb thrown is taken from the inventory by the server.
 - With rsg-anticheat you need 1.3.0 or newer: older versions ban whoever uses one.
 - A server that already has items gets the new one from rsg-securityvan, or by running `sql/add-sticky-bomb.sql` once.
@@ -77,3 +77,9 @@ New client export `GetItemLabel(name)`, used by the rsg-hud weapon display.
 
 - New items for rsg-hunting: `weapon_huntingrifle` (6,500 g), `ammo_rifle` (25 g), `elk_call` (100 g), the hides `pelt_deer` (4,000 g), `pelt_boar` (3,500 g), `pelt_coyote` (1,200 g) and `pelt_mtlion` (4,500 g), and `meat_deer`, `meat_boar`, `meat_coyote` and `meat_mtlion` (1,000 g each). They are sold and bought at the hunting camp, not in the shops here.
 - A server that already has items gets them from rsg-hunting, or by running `sql/add-hunting.sql` once.
+
+## 2.15.0: weapons plant
+
+- Ammu-Nation sells only the pistol, 9mm rounds and things that are not firearms. Sticky bombs are out of `Config.Shops.ammunation`: they come from the weapons plant (rsg-weaponplant), like every other weapon. Without that resource, put `{ name = 'weapon_stickybomb', price = 250 }` back.
+- New server event `rsg-inventory:server:weaponSold (src, shopId, itemName, serial)` for every weapon with a serial number that a shop sells.
+- 23 new items: weapons from the SNS pistol (600 g) to the heavy sniper (13,500 g), and the ammunition `ammo_45` (21 g), `ammo_shell` (45 g) and `ammo_556` (12 g). A server that already has items gets them from rsg-weaponplant, or by running `sql/add-weapon-plant.sql` once.

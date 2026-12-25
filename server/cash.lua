@@ -20,7 +20,8 @@ function Cash.sync(src, balance)
 end
 
 -- Item to money. Called from Inventory.changed for player inventories.
-function Cash.reconcile(inv)
+-- reason: why, when the cash did not just move from one place to another.
+function Cash.reconcile(inv, reason)
     local item = cashItem()
     if not item or last[inv.id] == nil then return end
     local now = Container.count(inv, item)
@@ -28,7 +29,18 @@ function Cash.reconcile(inv)
     if delta == 0 then return end
     last[inv.id] = now
     -- The item count is never above the cash (sync only ever falls short), so removing can't fail.
-    if delta > 0 then core:AddMoney(inv.id, 'cash', delta, 'transfer:inventory') else core:RemoveMoney(inv.id, 'cash', -delta, 'transfer:inventory') end
+    reason = reason or 'transfer:inventory'
+    if delta > 0 then core:AddMoney(inv.id, 'cash', delta, reason) else core:RemoveMoney(inv.id, 'cash', -delta, reason) end
+end
+
+-- Cash that appears in or disappears with an inventory that is not a player's (a drop nobody picked up), for the ledger of rsg-economy.
+-- Moving cash out of a pocket is a transfer, so without this it would vanish unseen. amount: negative when it is gone.
+function Cash.note(amount, reason)
+    if amount ~= 0 then TriggerEvent('rsg-core:server:offlineMoneyChanged', '', 'cash', amount, reason, 'rsg-inventory') end
+end
+function Cash.held(inv)
+    local item = cashItem()
+    return item and Container.count(inv, item) or 0
 end
 
 AddEventHandler('rsg-core:server:moneyChanged', function(src, account, balance)

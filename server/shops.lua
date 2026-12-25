@@ -53,6 +53,13 @@ local function refund(src, inv, currency, amount)
     end
 end
 
+-- The serial numbers of one kind of weapon in an inventory.
+local function serials(inv, name)
+    local list = {}
+    for _, it in pairs(inv.items) do if it.name == name and it.metadata and it.metadata.serial then list[it.metadata.serial] = true end end
+    return list
+end
+
 function Shops.buy(src, o, index, slot, count)
     local shop = Config.Shops[o.id]
     local entry = shop and index and shop.items[index]
@@ -74,11 +81,15 @@ function Shops.buy(src, o, index, slot, count)
     inv = list[src]
     if not inv then return end
     if not pay(src, inv, currency, price, 'shop:' .. tostring(o.id)) then return Inventory.notify(src, 'cannot_afford') end
+    local had = serials(inv, entry.name)
     if not Inventory.addItem(inv, entry.name, count, entry.metadata, slot and slot >= 1 and slot <= inv.slots and slot or nil) then
         refund(src, inv, currency, price)
         return Inventory.notify(src, 'no_room_self')
     end
     if left then stock[o.id][index] = left - count end
+    for serial in pairs(serials(inv, entry.name)) do -- for the register of rsg-weaponplant
+        if not had[serial] then TriggerEvent('rsg-inventory:server:weaponSold', src, o.id, entry.name, serial) end
+    end
     if isMoney then
         Economy.Collect(price, 'sales tax: ' .. tostring(o.id))
         Economy.Demand(entry.name, count)
