@@ -135,7 +135,7 @@ end
 -- Items already in inventories are kept, so deleting a definition never deletes what players own.
 function RemoveItemDefinition(name)
     if type(name) ~= 'string' or not Items[name] then return false, 'unknown item' end
-    if name == Config.CashItem then return false, 'this is the cash item (Config.CashItem)' end
+    if name == Config.CashItem or name == Config.DirtyItem then return false, 'this item is money (Config.CashItem, Config.DirtyItem)' end
     local ok = pcall(MySQL.query.await, 'DELETE FROM rsg_items WHERE name = ?', { name })
     if not ok then return false, 'the database refused it' end
     Items[name] = nil

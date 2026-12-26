@@ -19,6 +19,7 @@ Config = {
     ItemAlerts = true, -- "+2 Water" notices on screen when your items change while the inventory is closed
     ReloadKey = 'R',
     DetonateControl = 47, -- INPUT_DETONATE (G): sets off the sticky bombs a player has thrown
+    DirtyItem = 'dirty_money', -- the same for dirty money, which crimes pay (rsg-core Config.DirtyMoney, needs rsg-core 2.22.0); false hides it
     CashItem = 'money', -- the item that is the player's rsg-core cash; false turns this off (needs rsg-core 2.3.1)
 }
 

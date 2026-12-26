@@ -239,7 +239,7 @@ local function updateBag(inv)
 end
 
 function Inventory.removeDrop(id)
-    if list[id] then Cash.note(-Cash.held(list[id]), 'lost:drop') end
+    if list[id] then Cash.note(Cash.held(list[id]), nil, 'lost:drop') end
     list[id] = nil
     for who, o in pairs(open) do
         if o.id == id then open[who] = nil Inventory.refresh(who) end
@@ -320,7 +320,8 @@ local function loadPlayer(src, data)
         core:SetMetadata(src, 'starter', true)
     end
     core:SetItems(src, inv.items)
-    Cash.sync(src, data.money.cash)
+    Cash.sync(src, 'cash', data.money.cash)
+    Cash.sync(src, 'dirty', data.money.dirty)
 end
 
 AddEventHandler('rsg-core:server:playerLoaded', loadPlayer)
@@ -348,6 +349,10 @@ end)
 MySQL.ready(function()
     if Config.AutoDatabase and not EnsureDatabase() then return end
     LoadItems()
+    -- Servers from before 2.19.0 get the item for dirty money here.
+    if Config.DirtyItem and ItemsReady and not Items[Config.DirtyItem] then
+        SetItemDefinition(Config.DirtyItem, { label = 'Dirty money', weight = 0, stack = 1000000000, description = 'Money from a crime. Nobody takes it until it has been washed.', image = 'dirty_money.webp' })
+    end
     for _, id in ipairs(GetPlayers()) do
         local data = core:GetPlayerData(tonumber(id))
         if data then loadPlayer(tonumber(id), data) end

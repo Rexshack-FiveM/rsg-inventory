@@ -5,7 +5,7 @@ local R = Inventory.resolve
 
 -- before: the cash that was in it, when the change made or destroyed items instead of moving them. The reason in the ledger is 'item'.
 local function done(inv, before)
-    if before and inv.type ~= 'player' then Cash.note(Cash.held(inv) - before, 'item') end
+    if before and inv.type ~= 'player' then Cash.note(before, Cash.held(inv), 'item') end
     Inventory.changed(inv, nil, before and 'item' or nil)
     return true
 end
@@ -214,7 +214,7 @@ exports('CustomDrop', function(label, items, coords, slots, weight, bucket)
     local inv = Inventory.createDrop(coords, bucket or 0, nil, slots, weight, label)
     for _, it in ipairs(items or {}) do Inventory.addItem(inv, it[1] or it.name, it[2] or it.count or 1, it[3] or it.metadata) end
     if not next(inv.items) then Inventory.removeDrop(inv.id) return false end
-    Cash.note(Cash.held(inv), 'item')
+    Cash.note(nil, Cash.held(inv), 'item')
     return inv.id
 end)
 

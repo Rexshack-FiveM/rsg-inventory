@@ -35,6 +35,7 @@ Settings: `shared/config.lua`. Keys (rebindable in the game's key settings): TAB
 | `SaveInterval` | 10 | Seconds between saving changed stashes |
 | `AutoDatabase` | true | Create the table on start |
 | `CashItem` | `money` | Item that mirrors rsg-core cash; `false` turns it off |
+| `DirtyItem` | `dirty_money` | Item that mirrors rsg-core dirty money; `false` turns it off |
 | `CloseOnUse` | true | Close the inventory after using an item (not bags); an item's `close = false` keeps it open |
 | `UseExpired` | false | Allow using items at 0 durability |
 | `AllowPushToTalkWhileOpen` | true | Push-to-talk keeps working while the inventory is open |
@@ -294,3 +295,6 @@ Cash that is made or destroyed as an item is reported to rsg-economy: given or t
 ## 2.18.0: lent weapons
 
 - New client export `LendWeapon(weapon)`: another resource can give the player one weapon that is not an item, such as the newspapers of rsg-newspaper. Without it the inventory takes such a weapon away. The resource gives and removes the weapon itself, and calls `LendWeapon()` when it is done; it also ends when that resource stops. A weapon the player equips from the inventory goes first.
+
+## 2.19.0: dirty money
+Dirty money (rsg-core 2.22.0) is an item too, `dirty_money`, like cash: it can be given away, dropped, hidden in a stash or trunk, and taken by the police in a search. It weighs nothing, like cash. `Config.DirtyItem` is the name of the item; `false` turns it off. The item is made when the resource starts; by hand: `sql/add-dirty-money.sql`. It cannot be deleted.
