@@ -285,3 +285,8 @@ Cash that is made or destroyed as an item is reported to rsg-economy: given or t
 
 - 18 new items with pictures for rsg-fishing: `fishing_rod` (600 g), `deepsea_rod` (1,800 g), `bait_worm` (5 g), `bait_shrimp` (15 g), `bait_squid` (40 g) and 13 kinds of fish. A fish weighs what it weighs: the weight is in its metadata. They are sold and bought at the tackle shops, not in the shops here.
 - A server that already has items gets them from rsg-fishing, or by running `sql/add-fishing.sql` once.
+
+## 2.17.0: security camera
+
+- New item `security_camera` (450 g, stack 5), sold by YouTool for $600 (`Config.Shops.tools`), for rsg-cctv. It has no picture yet: put `security_camera.webp` in `html/images`.
+- A server that already has items gets it from rsg-cctv, or by running `sql/add-security-camera.sql` once.

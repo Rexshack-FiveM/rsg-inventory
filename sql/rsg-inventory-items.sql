@@ -77,3 +77,4 @@ INSERT IGNORE INTO rsg_items (name, label, weight, stack, description, image, de
 INSERT IGNORE INTO rsg_items (name, label, weight, stack, description, image, degrade, data) VALUES ('fish_sturgeon', 'White sturgeon', 9000, 10, NULL, NULL, NULL, NULL);
 INSERT IGNORE INTO rsg_items (name, label, weight, stack, description, image, degrade, data) VALUES ('fish_trout', 'Rainbow trout', 400, 10, NULL, NULL, NULL, NULL);
 INSERT IGNORE INTO rsg_items (name, label, weight, stack, description, image, degrade, data) VALUES ('fish_yellowtail', 'Yellowtail', 4000, 10, NULL, NULL, NULL, NULL);
+INSERT IGNORE INTO rsg_items (name, label, weight, stack, description, image, degrade, data) VALUES ('security_camera', 'Security camera', 450, 5, 'Use it at your home or business to put it on a wall. Watch it on your phone.', NULL, NULL, '{"close":true}');

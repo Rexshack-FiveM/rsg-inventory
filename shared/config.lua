@@ -63,7 +63,8 @@ Config.Shops = {
         locations = { vector3(2748.0, 3473.0, 55.67), vector3(342.99, -1298.26, 32.51) },
         items = { { name = 'lockpick', price = 10 }, { name = 'phone', price = 300, count = 20 },
             { name = 'blowtorch', price = 250 }, -- for the Paleto Bay bank heist (rsg-paletoheist)
-            { name = 'drone', price = 1500 } }, -- camera drone (rsg-drone)
+            { name = 'drone', price = 1500 }, -- camera drone (rsg-drone)
+            { name = 'security_camera', price = 600 } }, -- for a home or business (rsg-cctv)
     },
     ammunation = {
         label = 'Ammu-Nation', blip = { sprite = 110, colour = 69 }, currency = 'cash',
