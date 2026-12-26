@@ -30,6 +30,7 @@
   "durability": "耐久度",
   "ammo": "弾薬",
   "serial": "シリアル",
+  "serial_filed": "削られている",
   "attachment": "アタッチメント",
   "buy": "購入",
   "craft": "作成",

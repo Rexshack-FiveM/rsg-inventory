@@ -117,7 +117,7 @@ function facts(side, item) {
     const dur = durability(item)
     if (dur !== null) row(t('durability'), `${Math.floor(dur)}%`, dur < 25)
     if (m.ammo !== undefined) row(t('ammo'), m.ammo)
-    if (m.serial) row(t('serial'), m.serial)
+    if (m.serial) row(t('serial'), m.filed ? t('serial_filed') : m.serial)
     if (Array.isArray(m.components)) m.components.forEach(c => row(t('attachment'), items[c]?.label || c))
     Object.entries(meta).forEach(([k, l]) => { if (m[k] !== undefined && typeof m[k] !== 'object') row(l, String(m[k])) })
   }

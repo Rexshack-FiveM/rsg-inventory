@@ -298,3 +298,6 @@ Cash that is made or destroyed as an item is reported to rsg-economy: given or t
 
 ## 2.19.0: dirty money
 Dirty money (rsg-core 2.22.0) is an item too, `dirty_money`, like cash: it can be given away, dropped, hidden in a stash or trunk, and taken by the police in a search. It weighs nothing, like cash. `Config.DirtyItem` is the name of the item; `false` turns it off. The item is made when the resource starts; by hand: `sql/add-dirty-money.sql`. It cannot be deleted.
+
+## 2.20.0: filed off serial numbers
+A weapon with `metadata.filed = true`, such as those from the crates of rsg-smuggling, shows "Filed off" in place of its serial number. The inventory still keeps a hidden number to tell weapons apart; it is not in the register of rsg-weaponplant.
