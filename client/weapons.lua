@@ -1,6 +1,7 @@
 -- The server says which weapon to hold; the client reports ammo going down.
 local current, reported, lastReport = nil, nil, 0
 local unarmed = GetHashKey('WEAPON_UNARMED')
+local lent, lender -- a weapon that another resource hands out itself, such as the papers of a newspaper round
 
 local function clear(ped)
     RemoveAllPedWeapons(ped, true)
@@ -69,6 +70,14 @@ exports('GetCurrentWeapon', function()
     return current and { slot = current.slot, name = current.name, ammo = current.ammo } or nil
 end)
 
+-- Lets the calling resource give the player one weapon that is not an item, until it calls this with nil or stops.
+-- It has to give and take the weapon itself. A weapon the player equips from the inventory goes first.
+exports('LendWeapon', function(weapon)
+    if weapon == nil then lent, lender = nil, nil return end
+    lent, lender = type(weapon) == 'string' and GetHashKey(weapon) or weapon, GetInvokingResource()
+end)
+AddEventHandler('onClientResourceStop', function(res) if res == lender then lent, lender = nil, nil end end)
+
 CreateThread(function()
     local check = 0
     while true do
@@ -109,9 +118,10 @@ CreateThread(function()
                         if ammo < current.ammo then current.ammo = ammo end
                         if current.ammo ~= reported and now - lastReport > 1000 then report() end
                     end
-                elseif not Config.WeaponWheel and GetSelectedPedWeapon(ped) ~= unarmed then
-                    -- Weapons only come from the inventory.
-                    clear(ped)
+                elseif not Config.WeaponWheel then
+                    -- Weapons only come from the inventory, except one that is lent.
+                    local held = GetSelectedPedWeapon(ped)
+                    if held ~= unarmed and held ~= lent then clear(ped) end
                 end
             end
         end

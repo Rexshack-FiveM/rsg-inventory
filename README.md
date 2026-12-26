@@ -1,4 +1,4 @@
-# rsg-inventory 2.14.0
+# rsg-inventory 2.18.0
 
 > **For FiveM for GTA V Enhanced only.** Not tested on FiveM Legacy, and not for RedM.
 
@@ -93,3 +93,7 @@ New client export `GetItemLabel(name)`, used by the rsg-hud weapon display.
 
 - New item `security_camera` (450 g, stack 5), sold by YouTool for $600 (`Config.Shops.tools`), for rsg-cctv. It has no picture yet: put `security_camera.webp` in `html/images`.
 - A server that already has items gets it from rsg-cctv, or by running `sql/add-security-camera.sql` once.
+
+## 2.18.0: lent weapons
+
+- New client export `LendWeapon(weapon)`: another resource can give the player one weapon that is not an item, such as the newspapers of rsg-newspaper. Without it the inventory takes such a weapon away. The resource gives and removes the weapon itself, and calls `LendWeapon()` when it is done; it also ends when that resource stops. A weapon the player equips from the inventory goes first.

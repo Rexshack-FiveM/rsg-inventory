@@ -144,7 +144,7 @@ end, { itemFilter = { phone = true } })
 ```
 
 ### Client exports
-`GetPlayerItems()`, `GetItemCount(name, metadata?)`, `Search('count' or 'slots', name)`, `OpenInventory('stash' or 'shop' or 'crafting', id)`, `CloseInventory()`, `IsOpen()`, `GetCurrentWeapon()`, `GetItemLabel(name)`, `DisplayMetadata(key, label)` or `DisplayMetadata({ key = label })`.
+`GetPlayerItems()`, `GetItemCount(name, metadata?)`, `Search('count' or 'slots', name)`, `OpenInventory('stash' or 'shop' or 'crafting', id)`, `CloseInventory()`, `IsOpen()`, `GetCurrentWeapon()`, `GetItemLabel(name)`, `LendWeapon(weapon)` (see 2.18.0), `DisplayMetadata(key, label)` or `DisplayMetadata({ key = label })`.
 
 ### Events
 Server event `rsg-inventory:server:itemUsed (src, name, slot, metadata)` fires for every use.
@@ -290,3 +290,7 @@ Cash that is made or destroyed as an item is reported to rsg-economy: given or t
 
 - New item `security_camera` (450 g, stack 5), sold by YouTool for $600 (`Config.Shops.tools`), for rsg-cctv. It has no picture yet: put `security_camera.webp` in `html/images`.
 - A server that already has items gets it from rsg-cctv, or by running `sql/add-security-camera.sql` once.
+
+## 2.18.0: lent weapons
+
+- New client export `LendWeapon(weapon)`: another resource can give the player one weapon that is not an item, such as the newspapers of rsg-newspaper. Without it the inventory takes such a weapon away. The resource gives and removes the weapon itself, and calls `LendWeapon()` when it is done; it also ends when that resource stops. A weapon the player equips from the inventory goes first.
