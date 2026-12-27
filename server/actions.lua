@@ -21,6 +21,26 @@ local function vehicleStorage(veh, kind, sizes)
     return list[id] or Inventory.new(id, kind, label, size.slots, size.weight)
 end
 
+-- A car got another number plate (rsg-dealership): its trunk and glovebox go along, also while somebody looks into them.
+AddEventHandler('rsg-dealership:server:plateChanged', function(old, new, model)
+    for _, kind in ipairs({ 'trunk', 'glovebox' }) do
+        local from, to = ('%s:%s:%d'):format(kind, old, model & 0xFFFFFFFF), ('%s:%s:%d'):format(kind, new, model & 0xFFFFFFFF)
+        local inv = list[from]
+        if inv then
+            inv.id, inv.label = to, ('%s %s'):format(L(kind), new)
+            list[from], list[to] = nil, inv
+            for who, o in pairs(Inventory.open) do
+                if o.id == from then o.id = to Inventory.refresh(who) end
+            end
+        end
+        if Config.PersistVehicles then
+            MySQL.update.await('DELETE FROM rsg_stashes WHERE id = ?', { to })
+            MySQL.update.await('UPDATE rsg_stashes SET id = ? WHERE id = ?', { to, from })
+            if inv then inv.dirty = true end
+        end
+    end
+end)
+
 local function hook(src, inv, kind)
     return Hooks.run('openInventory', { source = src, inventoryId = inv.id, inventoryType = kind }) ~= false
 end

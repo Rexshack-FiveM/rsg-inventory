@@ -308,3 +308,6 @@ A weapon with `metadata.filed = true`, such as those from the crates of rsg-smug
 - The details panel of a shop item has the same buttons, and its Buy button shows the number and the total. The side layout has no details panel, so there it was only possible to buy one at a time.
 - Weapons, bags and other things that do not stack are still bought one by one with these shortcuts. Type a number in the details panel to buy more.
 - The number goes back to 1 when another item is selected in a shop, so an amount meant for rounds is never used for pistols.
+
+## 2.21.1: custom number plates
+A car that gets another number plate (rsg-dealership 1.15.0, rsg-mechanic 1.3.0) keeps what is in its trunk and glovebox.
