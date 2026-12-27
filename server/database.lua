@@ -19,6 +19,14 @@ local function seedItems()
     print(('^2[rsg-inventory] added %d default items^0'):format(n))
 end
 
+-- The parts of the gun workbench for a server that already had items. Existing items are left alone.
+local function addParts()
+    local raw = LoadResourceFile(GetCurrentResourceName(), 'sql/add-gun-parts.sql') or ''
+    for line in raw:gmatch('[^\r\n]+') do
+        if line:sub(1, 2) ~= '--' and line:find('%S') then MySQL.query.await(line) end
+    end
+end
+
 function EnsureDatabase()
     for _, query in ipairs(SCHEMA) do
         local ok, err = pcall(MySQL.query.await, query)
@@ -31,6 +39,10 @@ function EnsureDatabase()
     if not ok then
         print(('^1[rsg-inventory] adding the default items failed: %s^0'):format(err))
         return false
+    end
+    if Config.Gunbench.AddParts then
+        ok, err = pcall(addParts)
+        if not ok then print(('^1[rsg-inventory] adding the weapon parts failed: %s^0'):format(err)) end
     end
     print('^2[rsg-inventory] database tables ready^0')
     return true

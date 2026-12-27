@@ -10,11 +10,14 @@ Grid inventory with weight, stacks and per-slot metadata. It covers the hotbar, 
 | --- | --- |
 | `shared/config.lua` | Settings, stashes, shops, crafting benches, vehicle storage sizes |
 | `server/items.lua` | Loads item definitions from the `rsg_items` table, saves admin changes and sends them to players |
+| `server/luaitems.lua` | Reads item files of ox_inventory and QBCore for an import |
+| `server/itemfiles.lua` | Export and import of item definitions as files in `itemfiles` |
 | `server/container.lua` | Slot, stack, weight and metadata rules (no game calls) |
 | `server/main.lua` | Inventory registry, loading and saving, open inventories, drops, stashes |
 | `server/actions.lua` | UI actions: open, move, drop, use, give, search |
 | `server/weapons.lua` | Equip, ammo, reload, wear and attachments |
 | `server/shops.lua` | Shops and crafting |
+| `server/gunbench.lua` | Weapon parts and the gun workbench |
 | `server/cash.lua` | Keeps the cash item and rsg-core cash in step |
 | `server/hooks.lua` | RegisterHook / RemoveHooks |
 | `server/api.lua` | Server exports and admin commands |
@@ -74,7 +77,7 @@ A definition has these fields. Required: `label`, `weight` (grams), `stack`. Opt
 Each slot is `{ name, count, metadata }`. Items only stack when their metadata matches. Keys the inventory understands: `label`, `description`, `image`, `weight` (per item), `durability`, `expires`, `serial`, `ammo`, `components`, `container`. Show your own keys in the tooltip with the client export `DisplayMetadata`.
 
 ## Item images
-Put a WebP file in `html/images` named after the item, such as `water.webp`. To use a different file name, add `image = 'name.webp'` to the item. Images are 96x96 with a transparent background. Items without an image show their label. Restart the resource after adding images.
+Put a WebP file (PNG works too, with the `image` field) in `html/images` named after the item, such as `water.webp`. To use a different file name, add `image = 'name.webp'` to the item. Images are 96x96 with a transparent background. Items without an image show their label. Restart the resource after adding images.
 
 ## Stashes, shops and crafting
 Stand at the location and press the inventory key. The key also opens, in this order: the glovebox (in a vehicle), a nearby drop, a stash, a shop, a crafting bench, the trunk (standing at the back of an unlocked vehicle), a dumpster.
@@ -89,7 +92,7 @@ With `CashItem = 'money'` (needs rsg-core 2.3.1 or later), the player's rsg-core
 Use a weapon item (hotbar or double click) to hold it, and again to put it away. Ammo lives in the weapon: use an ammo item or press R to load it from your inventory. Each shot lowers durability by `wear`; a broken weapon cannot be held. Attachments are items: use one while holding a matching weapon. Right click the weapon and choose Remove attachments to get them back. A held weapon is taken away if it leaves your inventory.
 
 ## Controls and rules
-- Double click uses. Right click opens a menu. Ctrl+click moves to or from the other side, or buys one. Shift+drag moves half a stack. Type an amount first to move, buy, give or drop that many.
+- Double click uses. Right click opens a menu. Ctrl+click moves to or from the other side. In a shop, all of these ask how many to buy. Shift+drag moves half a stack. Type an amount first to move, buy, give or drop that many.
 - Timed use and crafting show a progress bar. X cancels.
 - Downed players cannot use, move, drop or give items.
 - Another inventory closes if the player moves away from it or changes routing bucket.
@@ -151,7 +154,7 @@ end, { itemFilter = { phone = true } })
 Server event `rsg-inventory:server:itemUsed (src, name, slot, metadata)` fires for every use.
 
 ## Commands
-Restricted (grant with `add_ace group.admin command allow`): `/giveitem [id] [item] [count]`, `/removeitem [id] [item] [count]`, `/createitem`, `/itemset`, `/deleteitem` (see Items), `/clearinv [id]`, `/viewinv [id]`, `/takeinv [id]`, `/returninv [id]`, `/saveinv`.
+Restricted (grant with `add_ace group.admin command allow`): `/giveitem [id] [item] [count]`, `/removeitem [id] [item] [count]`, `/createitem`, `/itemset`, `/deleteitem` (see Items), `/exportitems`, `/importitems` (see 2.22.0), `/clearinv [id]`, `/viewinv [id]`, `/takeinv [id]`, `/returninv [id]`, `/saveinv`.
 Everyone: `/search`, `/handsup`, `/showhotbar`, `/reloadweapon`.
 
 ## Logging
@@ -301,3 +304,73 @@ Dirty money (rsg-core 2.22.0) is an item too, `dirty_money`, like cash: it can b
 
 ## 2.20.0: filed off serial numbers
 A weapon with `metadata.filed = true`, such as those from the crates of rsg-smuggling, shows "Filed off" in place of its serial number. The inventory still keeps a hidden number to tell weapons apart; it is not in the register of rsg-weaponplant.
+
+## 2.21.0: buying several at once
+
+- In every shop, the Police Armory included, a player can choose how many to buy. Double click, right click and Buy, Ctrl+click or dragging the item opens a small window with minus and plus, a number box, 1, 10, 50 and Max, and the total price. Enter buys, Escape goes back. Max is what the money, weight, free slots and stock allow.
+- The details panel of a shop item has the same buttons, and its Buy button shows the number and the total. The side layout has no details panel, so there it was only possible to buy one at a time.
+- Weapons, bags and other things that do not stack are still bought one by one with these shortcuts. Type a number in the details panel to buy more.
+- The number goes back to 1 when another item is selected in a shop, so an amount meant for rounds is never used for pistols.
+
+## 2.21.1: custom number plates
+A car that gets another number plate (rsg-dealership 1.15.0, rsg-mechanic 1.3.0) keeps what is in its trunk and glovebox.
+
+## 2.22.0: export and import of items
+
+- `/exportitems [file]` saves every item definition in `itemfiles/<file>.json` in this resource. Without a name the file gets the date and time. A file with the same name is replaced.
+- `/importitems [file]` shows what is new, changed, the same or not valid, and changes nothing. The names and reasons are in the server console. `/importitems [file] new` adds only the new items; `/importitems [file] all` also updates the changed ones.
+- The Items tab of rsg-admin 1.16.0 has the same as Export and Import buttons, where the contents can also be copied and pasted.
+- An import never deletes an item. Before it changes anything, it saves the items you have as `itemfiles/before-import-<date>.json`.
+- No restart is needed. Pictures are not in the file: copy those in `html/images` yourself.
+
+### File format
+`{ "format": "rsg-items", "version": 1, "items": { "water": { "label": "Water", "weight": 500, "stack": 10, "use": { ... } } } }`, one item per line. An item has the fields listed under Items. When you write a file yourself, only the names with their definitions, or a list of definitions with a `name`, also works. For files of other frameworks see 2.23.0.
+
+- Every item passes the same checks as `/itemset`. Items that are not valid are skipped, the rest is imported. A name that differs from an existing one only in capitals is not valid, because the database sees them as the same item.
+- All items of one import are saved together: if the database refuses one, none is changed.
+- Putting back a `before-import` file with `all` restores the changed items. Items that the import added stay; delete them with `/deleteitem`.
+- The files are at most 5 MB and are never sent to players. `before-import` files are left out of git.
+
+### Server exports
+- `ExportItems(file?)`: `{ ok, file, count, text }`, or `{ ok = false, reason }`.
+- `ImportItems(from, mode)`: `from` is `{ file = name }` or `{ text = json }`, `mode` is `'preview'`, `'new'` or `'all'`. Returns `{ ok, added, changed, same, bad, backup }`: `added` and `changed` are lists of names (with `'new'`, the changed ones are listed but not saved), `same` a number, `bad` a list of `{ name, reason }`, `backup` the file name. Or `{ ok = false, reason }`. They check no permissions, so the calling resource must.
+
+Both commands are restricted, like `/itemset`, and are written to the Discord log (channel `inventory`).
+
+## 2.23.0: items from ox_inventory and QBCore
+
+The import also reads the item files of other frameworks: `data/items.lua` and `data/weapons.lua` of ox_inventory (also used by Qbox and ESX servers), and `qb-core/shared/items.lua` of QBCore. Copy the file into `itemfiles` and use `/importitems items.lua`, or paste its contents in the admin menu (rsg-admin 1.17.0).
+
+- Taken over: name, label, weight, description, stacking, picture name, minutes until it goes off, food and drink (ox_inventory), weapons with their ammunition.
+- Not taken over: what an item does through code of the other framework, and attachments, thrown weapons, launchers and money. The preview lists every item that needs such code, that has no weight, or that is skipped and why.
+- Pictures: copy theirs into `html/images` and restart the resource. PNG works too. Until then an item shows an icon.
+
+How it is translated (`server/luaitems.lua`):
+- The Lua in the file is never run, only its tables, texts and numbers are read. Functions, exports and variables are left out. A file can be 1 MB at most.
+- ox_inventory food and drink: 200000 of `status.hunger` or `status.thirst` is 20 here. Time, animation, prop and `consume` come along. QBCore keeps food and drink in other resources, so set those in the item form.
+- An item that does not stack there has a stack of 1, others 100, ammunition 250. Neither framework writes down a number.
+- Weapon names become small letters. When you have `ammo_9`, `ammo_45`, `ammo_shell`, `ammo_556` or `ammo_rifle`, the weapons use those and their own version of it is skipped. Other ammunition is imported. Rounds per reload are estimates by weapon; wear is that of ox_inventory, or 0.05.
+- QBCore gives every weapon a weight of 1000 g. Check weights after an import.
+- An item you already have only gets their label, weight, stack, description and minutes until it goes off, and only with `all`. What it does, its picture and its weapon settings stay yours.
+- `ImportItems` also returns `format` (`'rsg'`, `'ox'` or `'qb'`), `noweight` and `nouse` (lists of new items without a weight, and new items that need code).
+
+## 2.24.0: gun workbench
+
+A button in every shop with `bench = true` (`server/gunbench.lua`, `html/bench.js`). The shop has to be open, so its distance and job checks apply; every request is checked on the server.
+
+- `Config.Gunbench.AddParts`: runs `sql/add-gun-parts.sql` at every start (needs `AutoDatabase`), which adds missing parts and changes nothing else. Set it to false after deleting some of them, or they come back. By hand: run that file once and restart.
+- `Config.Gunbench.Tints`: `{ id, price }`. `id` is the game's colour number, 0 to 7. Prices go through rsg-economy (`service`), reason `service:gunbench`, `refund:gunbench` when the weapon is gone after paying.
+- The workbench sells the parts that are in the shop's `items` for cash or bank, with their `grade` and stock. Other parts show "Not sold here" until the player has one.
+
+An attachment is `component = { hash, place, weapons }`:
+- `weapons` has one entry for each weapon it fits: `true` (uses `hash`), the name of another component, or `{ hash = 'COMPONENT_SMG_CLIP_02', clip = 60 }`. `clip` is the number of rounds with this part.
+- `place` is `sight`, `muzzle`, `magazine`, `grip`, `light` or `barrel`. Without it, the place is worked out from the component name.
+- For no colours on a weapon: `tints = false` in its `weapon` data. Weapons without ammunition have none.
+
+Metadata of a weapon: `components` (item names) and `tint` (left out for black). A change of a held weapon hands it out again, so the event `rsg-inventory:client:component` is gone.
+
+Discord log (channel `inventory`): event `gunbench`, for every part fitted at the workbench and every colour.
+
+Weights in grams: pistol flashlight 120, rifle flashlight 150, foregrip 120, weapon sight 250, long range scope 700, suppressors 280 (pistol), 500 (rifle) and 900 (shotgun), magazines 120 (pistol) and 250 (rifle). Fitted parts do not add to the weight of the weapon.
+
+The components were checked against the game's weapon data. To check in game: the number of rounds in the larger magazines (`clip`), which are not in that data, and how the colours look.

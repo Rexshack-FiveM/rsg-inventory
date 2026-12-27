@@ -316,6 +316,36 @@ RegisterCommand('deleteitem', function(src, a)
     itemReply(src, ok, err)
 end, true)
 
+-- Item files (server/itemfiles.lua). Notifications are short, so the details of an import go to the server console.
+local function say(src, msg, kind)
+    if src == 0 then print(msg) else exports['rsg-core']:Notify(src, msg, kind) end
+end
+
+RegisterCommand('exportitems', function(src, a)
+    local r = ExportItems(a[1])
+    if not r.ok then return say(src, L('export_failed', r.reason), 'error') end
+    adminLog(src, ('exported %d items to %s'):format(r.count, r.file))
+    say(src, L('items_exported', r.count, 'rsg-inventory/itemfiles/' .. r.file), 'success')
+end, true)
+
+RegisterCommand('importitems', function(src, a)
+    local file, mode = a[1], a[2] or 'preview'
+    if not file or (mode ~= 'preview' and mode ~= 'new' and mode ~= 'all') then return reply(src, false, '/importitems [file] [preview/new/all]') end
+    local r = ImportItems({ file = file }, mode)
+    if not r.ok then return say(src, L('import_failed', r.reason), 'error') end
+    for _, b in ipairs(r.bad) do print(('^3[rsg-inventory] %s: skipped item "%s": %s^0'):format(file, b.name, b.reason)) end
+    if mode == 'preview' then
+        if #r.added > 0 then print(('[rsg-inventory] %s: new: %s'):format(file, table.concat(r.added, ', '))) end
+        if #r.changed > 0 then print(('[rsg-inventory] %s: changed: %s'):format(file, table.concat(r.changed, ', '))) end
+        if #r.noweight > 0 then print(('^3[rsg-inventory] %s: no weight in the file, these get 0 g: %s^0'):format(file, table.concat(r.noweight, ', '))) end
+        if #r.nouse > 0 then print(('^3[rsg-inventory] %s: these need code of the other framework, using them does nothing here yet: %s^0'):format(file, table.concat(r.nouse, ', '))) end
+        return say(src, L('import_preview', #r.added, #r.changed, r.same, #r.bad), 'info')
+    end
+    local updated = mode == 'all' and #r.changed or 0
+    if r.backup then adminLog(src, ('imported items from %s: %d added, %d updated, backup %s'):format(file, #r.added, updated, r.backup)) end
+    say(src, L('import_done', #r.added, updated, #r.bad), 'success')
+end, true)
+
 RegisterCommand('clearinv', function(src, a)
     local id = tonumber(a[1])
     local ok = id and list[id] and clear(list[id])

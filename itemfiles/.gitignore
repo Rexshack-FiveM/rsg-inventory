@@ -1,0 +1,2 @@
+# Copies made before an import stay on the server.
+before-import-*.json

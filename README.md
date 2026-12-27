@@ -1,4 +1,4 @@
-# rsg-inventory 2.18.0
+# rsg-inventory 2.23.0
 
 > **For FiveM for GTA V Enhanced only.** Not tested on FiveM Legacy, and not for RedM.
 
@@ -103,3 +103,41 @@ Dirty money (rsg-core 2.22.0) is an item too, `dirty_money`, like cash: it can b
 
 ## 2.20.0: filed off serial numbers
 A weapon with `metadata.filed = true`, such as those from the crates of rsg-smuggling, shows "Filed off" in place of its serial number. The inventory still keeps a hidden number to tell weapons apart; it is not in the register of rsg-weaponplant.
+
+## 2.21.0: buying several at once
+
+- In every shop, the Police Armory included, a player can choose how many to buy. Double click, right click and Buy, Ctrl+click or dragging the item opens a small window with minus and plus, a number box, 1, 10, 50 and Max, and the total price. Enter buys, Escape goes back. Max is what the money, weight, free slots and stock allow.
+- The details panel of a shop item has the same buttons, and its Buy button shows the number and the total. The side layout has no details panel, so there it was only possible to buy one at a time.
+- Weapons, bags and other things that do not stack are still bought one by one with these shortcuts. Type a number in the details panel to buy more.
+- The number goes back to 1 when another item is selected in a shop, so an amount meant for rounds is never used for pistols.
+
+## 2.21.1: custom number plates
+A car that gets another number plate (rsg-dealership 1.15.0, rsg-mechanic 1.3.0) keeps what is in its trunk and glovebox.
+
+## 2.22.0: export and import of items
+
+- `/exportitems [file]` saves every item definition in `itemfiles/<file>.json` in this resource. Without a name the file gets the date and time. A file with the same name is replaced.
+- `/importitems [file]` shows what is new, changed, the same or not valid, and changes nothing. The names and reasons are in the server console. `/importitems [file] new` adds only the new items; `/importitems [file] all` also updates the changed ones.
+- The Items tab of rsg-admin 1.16.0 has the same as Export and Import buttons, where the contents can also be copied and pasted.
+- An import never deletes an item. Before it changes anything, it saves the items you have as `itemfiles/before-import-<date>.json`.
+- No restart is needed. Pictures are not in the file: copy those in `html/images` yourself.
+
+## 2.23.0: items from ox_inventory and QBCore
+
+The import also reads the item files of other frameworks: `data/items.lua` and `data/weapons.lua` of ox_inventory (also used by Qbox and ESX servers), and `qb-core/shared/items.lua` of QBCore. Copy the file into `itemfiles` and use `/importitems items.lua`, or paste its contents in the admin menu (rsg-admin 1.17.0).
+
+- Taken over: name, label, weight, description, stacking, picture name, minutes until it goes off, food and drink (ox_inventory), weapons with their ammunition.
+- Not taken over: what an item does through code of the other framework, and attachments, thrown weapons, launchers and money. The preview lists every item that needs such code, that has no weight, or that is skipped and why.
+- Pictures: copy theirs into `html/images` and restart the resource. PNG works too. Until then an item shows an icon.
+
+## 2.24.0: gun workbench
+
+- Ammu-Nation and the Police Armory have a **Gun workbench** button. It shows the weapons you carry, the parts that fit each one, and eight colours.
+- Parts sold at that counter can be bought and fitted in one go. Parts you already have are fitted for free, and can be taken off one by one.
+- Ten kinds of parts: pistol and rifle flashlights, foregrip, weapon sight, long range scope, suppressors for pistols, rifles and shotguns, and larger magazines for pistols and rifles. Ammu-Nation sells the flashlights and the foregrip. rsg-weaponplant 1.3.0 makes the rest.
+- A larger magazine really holds more: reloading fills it. Taking it off gives back the rounds that no longer fit.
+- A weapon has one part in each place. A new part swaps with the old one, which goes back to your pockets.
+- Colours cost $250, gold and platinum $1,500, back to black $50 (`Config.Gunbench.Tints`), before tax.
+- The parts are added by themselves on a server that already has items, and the old pistol flashlight and suppressor now fit more guns. Parts you changed yourself are left alone.
+
+Not tested in game yet.

@@ -58,6 +58,12 @@ local function validate(name, def)
     if def.component ~= nil and (type(def.component) ~= 'table' or not text(def.component.hash, 80) or type(def.component.weapons) ~= 'table') then
         return nil, 'component needs a hash and weapons'
     end
+    for _, f in pairs(def.component and def.component.weapons or {}) do
+        local hash = type(f) == 'table' and f.hash or type(f) == 'string' and f or ''
+        if type(f) ~= 'boolean' and type(f) ~= 'string' and type(f) ~= 'table' or not text(hash, 80) or type(f) == 'table' and f.clip ~= nil and not int(f.clip, 1) then
+            return nil, 'component.weapons needs true, a component, or { hash, clip } for each weapon'
+        end
+    end
     if def.container ~= nil and (type(def.container) ~= 'table' or not int(def.container.slots, 1) or not int(def.container.weight, 1)) then
         return nil, 'container needs slots and weight'
     end
@@ -128,6 +134,18 @@ function SetItemDefinition(name, def)
     local ok = pcall(MySQL.query.await, UPSERT, toRow(name, clean))
     if not ok then return false, 'the database refused it' end
     Items[name] = clean
+    broadcast()
+    return true
+end
+
+-- Used by server/itemfiles.lua. saveMany stores { name = checked definition }: all of them or none, and players get one update.
+ItemRules = { validate = validate, plain = plain }
+function ItemRules.saveMany(defs)
+    local queries = {}
+    for name, def in pairs(defs) do queries[#queries + 1] = { query = UPSERT, values = toRow(name, def) } end
+    local ok, saved = pcall(MySQL.transaction.await, queries)
+    if not ok or not saved then return false, 'the database refused it' end
+    for name, def in pairs(defs) do Items[name] = def end
     broadcast()
     return true
 end

@@ -4,9 +4,11 @@ const menu = document.getElementById('menu')
 const hotbar = document.getElementById('hotbar')
 const feed = document.getElementById('feed')
 const progress = document.getElementById('progress')
+const shopBox = document.getElementById('buy')
 let data, items = {}, locale = {}, meta = {}, imagePath = 'images/', hotbarSlots = 5
 let status = null, selected = null, drag = null, dragged = false, ghost = null, amount = '', search = '', openedAt = 0, hotbarTimer = null
 let options = null // the open settings popover
+let buying = null // the shop slot the quantity window is open for
 let stale = false // an update arrived during a drag and still needs drawing
 
 const t = (k, ...a) => { let s = locale[k] || k; a.forEach(v => { s = s.replace(/%[sd]/, v) }); return s }
@@ -118,6 +120,7 @@ function facts(side, item) {
     if (dur !== null) row(t('durability'), `${Math.floor(dur)}%`, dur < 25)
     if (m.ammo !== undefined) row(t('ammo'), m.ammo)
     if (m.serial) row(t('serial'), m.filed ? t('serial_filed') : m.serial)
+    if (m.tint) row(t('bench_colour'), t('tint_' + m.tint))
     if (Array.isArray(m.components)) m.components.forEach(c => row(t('attachment'), items[c]?.label || c))
     Object.entries(meta).forEach(([k, l]) => { if (m[k] !== undefined && typeof m[k] !== 'object') row(l, String(m[k])) })
   }
@@ -137,14 +140,74 @@ function moveTip(e) {
   tip.style.top = Math.min(e.clientY + 14, innerHeight - tip.offsetHeight - 8) + 'px'
 }
 
-function buy(slot, item, to) {
-  const target = to ?? freeSlot(data.player, item)
-  if (target) act('move', { from: 'other', a: slot, to: 'player', b: target, count: Math.max(1, typed() || 1) })
+function buy(slot, item, to, n) {
+  const target = to ?? freeSlot(data.player, item) ?? 1 // full pockets: the server says so
+  act('move', { from: 'other', a: slot, to: 'player', b: target, count: n || Math.max(1, typed() || 1) })
 }
+// How many of a shop item the player can buy now: stock, money, weight and free slots. Only a help for the page, the server checks again.
+function mostOf(item) {
+  const c = data.player, stack = items[item.name]?.stack || 1, each = unitWeight(item)
+  const carried = Object.values(c.items).reduce((n, i) => n + (i ? unitWeight(i) * i.count : 0), 0)
+  let fits = 0
+  for (let slot = 1; slot <= c.slots; slot++) {
+    const it = at(c, slot)
+    if (!it) fits += stack
+    else if (it.name === item.name && stack > 1 && same(it.metadata, item.metadata)) fits += Math.max(0, stack - it.count)
+  }
+  const money = item.currency === 'cash' || item.currency === 'bank' ? status?.[item.currency] ?? Infinity : owned(item.currency)
+  return Math.max(0, Math.min(fits, item.unlimited ? Infinity : item.count,
+    each > 0 ? Math.floor((c.maxWeight - carried) / each) : Infinity, item.price > 0 ? Math.floor(money / item.price) : Infinity))
+}
+
+// Minus, a number box, plus and quick amounts. onChange(n) runs on every change, onEnter on the Enter key in the box.
+function amountPicker(item, start, onChange, onEnter) {
+  const input = el('input', { type: 'text', inputMode: 'numeric', value: start, maxLength: 5, 'aria-label': t('amount') })
+  const value = () => Math.max(1, parseInt(input.value, 10) || 1)
+  const set = n => { input.value = Math.max(1, Math.min(99999, n)); onChange(value()) }
+  const max = () => Math.max(1, mostOf(item))
+  input.oninput = () => { input.value = input.value.replace(/\D/g, ''); onChange(value()) }
+  input.onfocus = () => { post('typing', { on: true }); input.select() }
+  input.onblur = () => post('typing', { on: false })
+  input.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); onEnter() } }
+  return [
+    el('div', { className: 'amount step' },
+      el('button', { textContent: '−', title: t('less'), 'aria-label': t('less'), onclick: () => set(value() - 1) }), input,
+      el('button', { textContent: '+', title: t('more'), 'aria-label': t('more'), onclick: () => set(Math.max(value(), Math.min(max(), value() + 1))) })),
+    el('div', { className: 'amount quick' }, ...[1, 10, 50].map(n => el('button', { textContent: n, onclick: () => set(n) })),
+      el('button', { textContent: t('max'), onclick: () => set(max()) }))]
+}
+const buyLabel = (item, n) => `${t('buy')} ${num(n)} · ${price(item, n)}`
+
+// Asks how many to buy. Things that do not stack (weapons, bags) are bought one at a time, without a question.
+function askBuy(slot, item, to) {
+  if ((items[item.name]?.stack || 1) < 2) return buy(slot, item, to, 1)
+  closeBuy()
+  tip.hidden = true
+  let n = selected?.side === 'other' && selected.slot === slot ? Math.max(1, typed()) : 1
+  const go = () => { const now = at(data.other, slot); closeBuy(); if (now) buy(slot, now, to, n) }
+  const ok = el('button', { className: 'primary', textContent: buyLabel(item, n), onclick: go })
+  const picker = amountPicker(item, n, v => { n = v; ok.textContent = buyLabel(at(data.other, slot) || item, n) }, go)
+  shopBox.replaceChildren(el('div', { className: 'box', role: 'dialog', 'aria-modal': 'true', 'aria-label': label(item) },
+    el('div', { className: 'what' }, el('div', { className: 'art' }, picture(item)), el('div', {}, el('h3', { textContent: label(item) }), el('small', { textContent: `${t('price')}: ${price(item)}` }))),
+    ...picker,
+    el('div', { className: 'foot' }, el('button', { textContent: t('cancel'), onclick: closeBuy }), ok)))
+  shopBox.hidden = false
+  buying = { slot, name: item.name, update: () => { ok.textContent = buyLabel(at(data.other, slot), n) } }
+  shopBox.querySelector('input').focus()
+}
+function closeBuy() {
+  if (!buying) return
+  buying = null
+  if (shopBox.contains(document.activeElement)) document.activeElement.blur()
+  shopBox.hidden = true
+  shopBox.replaceChildren()
+}
+shopBox.addEventListener('mousedown', e => { if (e.target === shopBox) closeBuy() })
+
 const craft = slot => post('craft', { index: slot, count: Math.max(1, typed() || 1) })
 
 function quickMove(side, slot, item, shift) {
-  if (side === 'other' && otherType() === 'shop') return buy(slot, item)
+  if (side === 'other' && otherType() === 'shop') return askBuy(slot, item)
   if (side === 'other' && otherType() === 'crafting') return craft(slot)
   const target = side === 'player' ? 'other' : 'player'
   if (!data[target] || (target === 'other' && isStore())) return
@@ -163,7 +226,7 @@ function actionsFor(side, slot, item) {
     if (data.other && !isStore()) list.push(['give', t('move'), () => quickMove(side, slot, item)])
     if (Array.isArray(item.metadata?.components) && item.metadata.components.length) list.push(['attachment', t('detach'), () => act('detach', { slot })])
     ;(d.buttons || []).forEach((b, i) => list.push(['misc', b, () => post('button', { slot, index: i + 1 })]))
-  } else if (otherType() === 'shop') list.push(['cart', t('buy'), () => buy(slot, item)])
+  } else if (otherType() === 'shop') list.push(['cart', t('buy'), () => askBuy(slot, item)])
   else if (otherType() === 'crafting') list.push(['craft', t('craft'), () => craft(slot)])
   else list.push(['drop', t('take'), () => quickMove(side, slot, item)])
   return list
@@ -214,6 +277,7 @@ function cell(side, slot, item, small) {
     if (dragged) { dragged = false; return }
     if (!item) { selected = null; return render() }
     if (e.ctrlKey) return quickMove(side, slot, item, e.shiftKey)
+    if (isStore() && !chosen) amount = '' // an amount meant for one item is never used for the next
     selected = { side, slot }
     render()
   }
@@ -221,7 +285,7 @@ function cell(side, slot, item, small) {
     if (!item) return
     if (side === 'player') act('use', { slot })
     else if (kind === 'crafting') craft(slot)
-    else if (kind === 'shop') buy(slot, item)
+    else if (kind === 'shop') askBuy(slot, item)
   }
   node.oncontextmenu = e => { e.preventDefault(); if (item) openMenu(e, side, slot, item) }
   return node
@@ -250,6 +314,7 @@ function panel(side, title) {
     el('div', { className: 'head' }, el('h2', { textContent: title }),
       !store && el('span', { className: 'kg' + (full >= 90 ? ' low' : '') }, svgIcon('weight', 14), el('b', { textContent: kg(weight) }), `/ ${kg(c.maxWeight)} kg`)),
     !store && el('div', { className: 'meter' + (full >= 90 ? ' low' : '') }, el('i', { style: `width:${full}%` })),
+    side === 'other' && c.bench && el('button', { onclick: openBench }, svgIcon('craft', 15), t('bench')),
     tools, cells)
 }
 
@@ -274,16 +339,32 @@ function details() {
   const total = kind === 'shop' ? el('div', {}, el('span', { textContent: t('total') }), el('span', { textContent: price(item, Math.max(1, typed() || 1)) })) : null
   if (total) stats.append(total)
 
+  if (kind === 'shop') {
+    const n = Math.max(1, typed())
+    const go = () => buy(slot, item)
+    const button = el('button', { className: 'primary wide', onclick: go }, svgIcon('cart', 15), el('span', { textContent: buyLabel(item, n) }))
+    const picker = amountPicker(item, n, v => {
+      amount = String(v)
+      total.lastChild.textContent = price(item, v)
+      button.lastChild.textContent = buyLabel(item, v)
+    }, go)
+    return el('section', { className: 'panel details' },
+      el('div', { className: 'art' }, picture(item)),
+      el('div', {}, el('h3', { textContent: label(item) }), rarityTag(item)),
+      text && el('p', { textContent: text }),
+      stats, el('div', { className: 'spacer' }), ...picker,
+      el('div', { className: 'actions' }, button))
+  }
+
   const input = el('input', { type: 'text', inputMode: 'numeric', value: amount, placeholder: t('amount'), maxLength: 7, 'aria-label': t('amount') })
   const refresh = () => {
     if (kind === 'crafting') stats.replaceChildren(...factRows(facts(side, item)))
-    if (total) total.lastChild.textContent = price(item, Math.max(1, typed() || 1))
   }
   input.oninput = () => { input.value = input.value.replace(/\D/g, ''); amount = input.value; refresh() }
   input.onfocus = () => post('typing', { on: true })
   input.onblur = () => post('typing', { on: false })
   const set = v => { amount = v ? String(v) : ''; input.value = amount; refresh() }
-  const quick = kind === 'shop' || kind === 'crafting'
+  const quick = kind === 'crafting'
     ? [el('button', { textContent: '1', onclick: () => set(1) }), el('button', { textContent: '5', onclick: () => set(5) }), el('button', { textContent: '10', onclick: () => set(10) })]
     : [el('button', { textContent: '1', onclick: () => set(1) }), el('button', { textContent: t('half'), onclick: () => set(Math.max(1, Math.ceil(item.count / 2))) }), el('button', { textContent: t('all'), onclick: () => set('') })]
 
@@ -355,6 +436,8 @@ function render() {
     el('div', { className: 'hint', textContent: t('ui_hint') }))
   app.querySelectorAll('[data-grid]').forEach(g => { g.scrollTop = scroll[g.dataset.grid] || 0 })
   if (typingIn) app.querySelector(typingIn)?.focus()
+  // the price or stock may have changed while the quantity window is open
+  if (buying) { if (otherType() === 'shop' && at(data.other, buying.slot)?.name === buying.name) buying.update(); else closeBuy() }
 }
 
 function showHotbar(list) {
@@ -426,11 +509,13 @@ document.addEventListener('mouseup', e => {
   if (!target) return
   const side = target.dataset.side, slot = parseInt(target.dataset.slot, 10)
   if (side === 'other' && isStore()) return
-  if (d.side === 'other' && otherType() === 'shop') return side === 'player' && buy(d.slot, d.item, slot)
+  if (d.side === 'other' && otherType() === 'shop') return side === 'player' && askBuy(d.slot, d.item, slot)
   act('move', { from: d.side, a: d.slot, to: side, b: slot, count: count(d.item, e.shiftKey) })
 })
 
 function hide() {
+  closeBuy()
+  closeBench()
   drag = null; stale = false; ghost?.remove(); ghost = null; closeOptions()
   app.hidden = true; tip.hidden = true; menu.hidden = true; selected = null; amount = ''; search = ''
   document.activeElement?.blur?.()
@@ -443,7 +528,9 @@ document.addEventListener('contextmenu', e => e.preventDefault())
 document.addEventListener('keydown', e => {
   if (app.hidden || (e.key !== 'Escape' && e.key !== 'Tab')) return
   e.preventDefault()
-  close()
+  if (buying) closeBuy() // the first press only closes the quantity window
+  else if (bench) closeBench()
+  else close()
 })
 window.addEventListener('message', ({ data: m }) => {
   if (m.action === 'init') { items = m.items; locale = m.locale; meta = m.meta || {}; imagePath = m.imagePath || 'images/'; hotbarSlots = m.hotbar || 5 }
