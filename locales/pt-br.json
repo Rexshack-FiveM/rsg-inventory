@@ -90,5 +90,10 @@
   "rarity_rare": "Raro",
   "rarity_epic": "Épico",
   "rarity_legendary": "Lendário",
-  "detonate": "Pressione ~INPUT_DETONATE~ para detonar suas bombas"
+  "detonate": "Pressione ~INPUT_DETONATE~ para detonar suas bombas",
+  "items_exported": "%s itens salvos em %s.",
+  "export_failed": "Itens não exportados: %s",
+  "import_failed": "Itens não importados: %s",
+  "import_preview": "Nada mudou ainda: %s novos, %s alterados, %s iguais, %s inválidos. Adicione new ao comando para importar só os novos, ou all para atualizar também os alterados.",
+  "import_done": "%s itens adicionados, %s atualizados, %s ignorados por serem inválidos."
 }

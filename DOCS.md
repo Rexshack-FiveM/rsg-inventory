@@ -10,6 +10,7 @@ Grid inventory with weight, stacks and per-slot metadata. It covers the hotbar, 
 | --- | --- |
 | `shared/config.lua` | Settings, stashes, shops, crafting benches, vehicle storage sizes |
 | `server/items.lua` | Loads item definitions from the `rsg_items` table, saves admin changes and sends them to players |
+| `server/itemfiles.lua` | Export and import of item definitions as files in `itemfiles` |
 | `server/container.lua` | Slot, stack, weight and metadata rules (no game calls) |
 | `server/main.lua` | Inventory registry, loading and saving, open inventories, drops, stashes |
 | `server/actions.lua` | UI actions: open, move, drop, use, give, search |
@@ -151,7 +152,7 @@ end, { itemFilter = { phone = true } })
 Server event `rsg-inventory:server:itemUsed (src, name, slot, metadata)` fires for every use.
 
 ## Commands
-Restricted (grant with `add_ace group.admin command allow`): `/giveitem [id] [item] [count]`, `/removeitem [id] [item] [count]`, `/createitem`, `/itemset`, `/deleteitem` (see Items), `/clearinv [id]`, `/viewinv [id]`, `/takeinv [id]`, `/returninv [id]`, `/saveinv`.
+Restricted (grant with `add_ace group.admin command allow`): `/giveitem [id] [item] [count]`, `/removeitem [id] [item] [count]`, `/createitem`, `/itemset`, `/deleteitem` (see Items), `/exportitems`, `/importitems` (see 2.22.0), `/clearinv [id]`, `/viewinv [id]`, `/takeinv [id]`, `/returninv [id]`, `/saveinv`.
 Everyone: `/search`, `/handsup`, `/showhotbar`, `/reloadweapon`.
 
 ## Logging
@@ -311,3 +312,25 @@ A weapon with `metadata.filed = true`, such as those from the crates of rsg-smug
 
 ## 2.21.1: custom number plates
 A car that gets another number plate (rsg-dealership 1.15.0, rsg-mechanic 1.3.0) keeps what is in its trunk and glovebox.
+
+## 2.22.0: export and import of items
+
+- `/exportitems [file]` saves every item definition in `itemfiles/<file>.json` in this resource. Without a name the file gets the date and time. A file with the same name is replaced.
+- `/importitems [file]` shows what is new, changed, the same or not valid, and changes nothing. The names and reasons are in the server console. `/importitems [file] new` adds only the new items; `/importitems [file] all` also updates the changed ones.
+- The Items tab of rsg-admin 1.16.0 has the same as Export and Import buttons, where the contents can also be copied and pasted.
+- An import never deletes an item. Before it changes anything, it saves the items you have as `itemfiles/before-import-<date>.json`.
+- No restart is needed. Pictures are not in the file: copy those in `html/images` yourself.
+
+### File format
+`{ "format": "rsg-items", "version": 1, "items": { "water": { "label": "Water", "weight": 500, "stack": 10, "use": { ... } } } }`, one item per line. An item has the fields listed under Items. When you write a file yourself, only the names with their definitions, or a list of definitions with a `name`, also works. Files of other frameworks do not.
+
+- Every item passes the same checks as `/itemset`. Items that are not valid are skipped, the rest is imported. A name that differs from an existing one only in capitals is not valid, because the database sees them as the same item.
+- All items of one import are saved together: if the database refuses one, none is changed.
+- Putting back a `before-import` file with `all` restores the changed items. Items that the import added stay; delete them with `/deleteitem`.
+- The files are at most 5 MB and are never sent to players. `before-import` files are left out of git.
+
+### Server exports
+- `ExportItems(file?)`: `{ ok, file, count, text }`, or `{ ok = false, reason }`.
+- `ImportItems(from, mode)`: `from` is `{ file = name }` or `{ text = json }`, `mode` is `'preview'`, `'new'` or `'all'`. Returns `{ ok, added, changed, same, bad, backup }`: `added` and `changed` are lists of names (with `'new'`, the changed ones are listed but not saved), `same` a number, `bad` a list of `{ name, reason }`, `backup` the file name. Or `{ ok = false, reason }`. They check no permissions, so the calling resource must.
+
+Both commands are restricted, like `/itemset`, and are written to the Discord log (channel `inventory`).

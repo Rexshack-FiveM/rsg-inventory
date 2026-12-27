@@ -132,6 +132,18 @@ function SetItemDefinition(name, def)
     return true
 end
 
+-- Used by server/itemfiles.lua. saveMany stores { name = checked definition }: all of them or none, and players get one update.
+ItemRules = { validate = validate, plain = plain }
+function ItemRules.saveMany(defs)
+    local queries = {}
+    for name, def in pairs(defs) do queries[#queries + 1] = { query = UPSERT, values = toRow(name, def) } end
+    local ok, saved = pcall(MySQL.transaction.await, queries)
+    if not ok or not saved then return false, 'the database refused it' end
+    for name, def in pairs(defs) do Items[name] = def end
+    broadcast()
+    return true
+end
+
 -- Items already in inventories are kept, so deleting a definition never deletes what players own.
 function RemoveItemDefinition(name)
     if type(name) ~= 'string' or not Items[name] then return false, 'unknown item' end

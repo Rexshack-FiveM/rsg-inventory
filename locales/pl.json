@@ -90,5 +90,10 @@
   "rarity_rare": "Rzadki",
   "rarity_epic": "Epicki",
   "rarity_legendary": "Legendarny",
-  "detonate": "Naciśnij ~INPUT_DETONATE~, aby zdetonować swoje bomby"
+  "detonate": "Naciśnij ~INPUT_DETONATE~, aby zdetonować swoje bomby",
+  "items_exported": "Zapisano przedmioty (%s) w %s.",
+  "export_failed": "Nie wyeksportowano przedmiotów: %s",
+  "import_failed": "Nie zaimportowano przedmiotów: %s",
+  "import_preview": "Nic jeszcze nie zmieniono: nowe %s, zmienione %s, takie same %s, nieprawidłowe %s. Dodaj new do komendy, aby dodać tylko nowe przedmioty, lub all, aby zaktualizować też zmienione.",
+  "import_done": "Dodane przedmioty: %s, zaktualizowane: %s, pominięte jako nieprawidłowe: %s."
 }

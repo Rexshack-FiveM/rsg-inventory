@@ -90,5 +90,10 @@
   "rarity_rare": "Rare",
   "rarity_epic": "Epic",
   "rarity_legendary": "Legendary",
-  "detonate": "Press ~INPUT_DETONATE~ to set off your bombs"
+  "detonate": "Press ~INPUT_DETONATE~ to set off your bombs",
+  "items_exported": "%s items saved in %s.",
+  "export_failed": "Items not exported: %s",
+  "import_failed": "Items not imported: %s",
+  "import_preview": "Nothing changed yet: %s new, %s changed, %s the same, %s not valid. Add new to the command for only the new items, or all to update the changed ones too.",
+  "import_done": "%s items added, %s updated, %s skipped because they are not valid."
 }

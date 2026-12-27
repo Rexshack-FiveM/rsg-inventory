@@ -1,4 +1,4 @@
-# rsg-inventory 2.21.0
+# rsg-inventory 2.22.0
 
 > **For FiveM for GTA V Enhanced only.** Not tested on FiveM Legacy, and not for RedM.
 
@@ -113,3 +113,11 @@ A weapon with `metadata.filed = true`, such as those from the crates of rsg-smug
 
 ## 2.21.1: custom number plates
 A car that gets another number plate (rsg-dealership 1.15.0, rsg-mechanic 1.3.0) keeps what is in its trunk and glovebox.
+
+## 2.22.0: export and import of items
+
+- `/exportitems [file]` saves every item definition in `itemfiles/<file>.json` in this resource. Without a name the file gets the date and time. A file with the same name is replaced.
+- `/importitems [file]` shows what is new, changed, the same or not valid, and changes nothing. The names and reasons are in the server console. `/importitems [file] new` adds only the new items; `/importitems [file] all` also updates the changed ones.
+- The Items tab of rsg-admin 1.16.0 has the same as Export and Import buttons, where the contents can also be copied and pasted.
+- An import never deletes an item. Before it changes anything, it saves the items you have as `itemfiles/before-import-<date>.json`.
+- No restart is needed. Pictures are not in the file: copy those in `html/images` yourself.

@@ -90,5 +90,10 @@
   "rarity_rare": "レア",
   "rarity_epic": "エピック",
   "rarity_legendary": "レジェンダリー",
-  "detonate": "~INPUT_DETONATE~ を押して爆弾を起爆する"
+  "detonate": "~INPUT_DETONATE~ を押して爆弾を起爆する",
+  "items_exported": "%s個のアイテムを%sに保存しました。",
+  "export_failed": "アイテムをエクスポートできませんでした: %s",
+  "import_failed": "アイテムをインポートできませんでした: %s",
+  "import_preview": "まだ何も変更されていません: 新規%s、変更あり%s、同じ%s、無効%s。新規アイテムだけなら new、変更されたものも更新するなら all をコマンドに付けてください。",
+  "import_done": "%s個を追加、%s個を更新、無効な%s個をスキップしました。"
 }

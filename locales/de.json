@@ -90,5 +90,10 @@
   "rarity_rare": "Selten",
   "rarity_epic": "Episch",
   "rarity_legendary": "Legendär",
-  "detonate": "Drücke ~INPUT_DETONATE~, um deine Bomben zu zünden"
+  "detonate": "Drücke ~INPUT_DETONATE~, um deine Bomben zu zünden",
+  "items_exported": "%s Gegenstände in %s gespeichert.",
+  "export_failed": "Gegenstände nicht exportiert: %s",
+  "import_failed": "Gegenstände nicht importiert: %s",
+  "import_preview": "Noch nichts geändert: %s neu, %s geändert, %s gleich, %s ungültig. Hänge new an den Befehl an, um nur neue Gegenstände zu übernehmen, oder all, um auch geänderte zu aktualisieren.",
+  "import_done": "%s Gegenstände hinzugefügt, %s aktualisiert, %s übersprungen, weil sie ungültig sind."
 }
