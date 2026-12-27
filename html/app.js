@@ -120,6 +120,7 @@ function facts(side, item) {
     if (dur !== null) row(t('durability'), `${Math.floor(dur)}%`, dur < 25)
     if (m.ammo !== undefined) row(t('ammo'), m.ammo)
     if (m.serial) row(t('serial'), m.filed ? t('serial_filed') : m.serial)
+    if (m.tint) row(t('bench_colour'), t('tint_' + m.tint))
     if (Array.isArray(m.components)) m.components.forEach(c => row(t('attachment'), items[c]?.label || c))
     Object.entries(meta).forEach(([k, l]) => { if (m[k] !== undefined && typeof m[k] !== 'object') row(l, String(m[k])) })
   }
@@ -313,6 +314,7 @@ function panel(side, title) {
     el('div', { className: 'head' }, el('h2', { textContent: title }),
       !store && el('span', { className: 'kg' + (full >= 90 ? ' low' : '') }, svgIcon('weight', 14), el('b', { textContent: kg(weight) }), `/ ${kg(c.maxWeight)} kg`)),
     !store && el('div', { className: 'meter' + (full >= 90 ? ' low' : '') }, el('i', { style: `width:${full}%` })),
+    side === 'other' && c.bench && el('button', { onclick: openBench }, svgIcon('craft', 15), t('bench')),
     tools, cells)
 }
 
@@ -513,6 +515,7 @@ document.addEventListener('mouseup', e => {
 
 function hide() {
   closeBuy()
+  closeBench()
   drag = null; stale = false; ghost?.remove(); ghost = null; closeOptions()
   app.hidden = true; tip.hidden = true; menu.hidden = true; selected = null; amount = ''; search = ''
   document.activeElement?.blur?.()
@@ -526,6 +529,7 @@ document.addEventListener('keydown', e => {
   if (app.hidden || (e.key !== 'Escape' && e.key !== 'Tab')) return
   e.preventDefault()
   if (buying) closeBuy() // the first press only closes the quantity window
+  else if (bench) closeBench()
   else close()
 })
 window.addEventListener('message', ({ data: m }) => {

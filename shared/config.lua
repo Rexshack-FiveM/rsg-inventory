@@ -68,16 +68,17 @@ Config.Shops = {
             { name = 'security_camera', price = 600 } }, -- for a home or business (rsg-cctv)
     },
     ammunation = {
-        label = 'Ammu-Nation', blip = { sprite = 110, colour = 69 }, currency = 'cash',
+        label = 'Ammu-Nation', bench = true, blip = { sprite = 110, colour = 69 }, currency = 'cash',
         locations = { vector3(-662.18, -934.961, 21.829), vector3(810.25, -2157.6, 29.62), vector3(1693.44, 3760.16, 34.71), vector3(-330.24, 6083.88, 31.45),
             vector3(252.63, -50.0, 69.94), vector3(22.56, -1109.89, 29.8), vector3(2567.69, 294.38, 108.73), vector3(-1117.58, 2698.61, 18.55), vector3(842.44, -1033.42, 28.19) },
         items = { { name = 'ammo_9', price = 5 }, { name = 'weapon_knife', price = 200 }, { name = 'weapon_bat', price = 100 },
-            { name = 'weapon_pistol', price = 1000 }, { name = 'at_flashlight', price = 150 },
+            { name = 'weapon_pistol', price = 1000 }, { name = 'at_flashlight', price = 150 }, { name = 'at_flashlight_rifle', price = 200 }, { name = 'at_grip', price = 250 },
+            -- Sights, suppressors and larger magazines come from the weapons plant too. Without it, add for example { name = 'at_scope', price = 1200 }.
             -- Every other weapon comes from the weapons plant (rsg-weaponplant), sticky bombs too. Without it: { name = 'weapon_stickybomb', price = 250 },
             { name = 'sleeping_gas', price = 300 } }, -- for the jewel store heist (rsg-jewelheist)
     },
     armory = {
-        label = 'Police Armory', currency = 'bank', groups = { police = 0 },
+        label = 'Police Armory', bench = true, currency = 'bank', groups = { police = 0 },
         locations = { vector3(451.51, -979.44, 30.68) },
         items = { { name = 'ammo_9', price = 2 }, { name = 'weapon_nightstick', price = 50 }, { name = 'weapon_stungun', price = 150 }, { name = 'weapon_flashlight', price = 50 },
             { name = 'weapon_pistol', price = 250, metadata = { serial = 'POL' } }, { name = 'at_suppressor', price = 300, grade = 1 },
@@ -85,6 +86,14 @@ Config.Shops = {
     },
 }
 Config.ShopDistance = 2.0
+
+-- The gun workbench: a button in every shop above that has bench = true. Players put parts on their weapons there and colour them.
+-- Parts that the shop sells can be bought and fitted in one go; other parts have to be in the player's pockets.
+Config.Gunbench = {
+    AddParts = true, -- add the default parts (sql/add-gun-parts.sql) at every start when they are missing; false after you deleted some of them
+    -- The game's colours for ordinary weapons (id 0 to 7), with the price of a coat of paint. Take a line out to not offer it.
+    Tints = { { id = 0, price = 50 }, { id = 1, price = 250 }, { id = 2, price = 1500 }, { id = 3, price = 250 }, { id = 4, price = 250 }, { id = 5, price = 250 }, { id = 6, price = 250 }, { id = 7, price = 1500 } },
+}
 
 -- Crafting benches. Ingredients are taken when crafting finishes; time is in ms per craft.
 Config.Crafting = {

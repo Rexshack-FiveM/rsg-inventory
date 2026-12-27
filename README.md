@@ -129,3 +129,15 @@ The import also reads the item files of other frameworks: `data/items.lua` and `
 - Taken over: name, label, weight, description, stacking, picture name, minutes until it goes off, food and drink (ox_inventory), weapons with their ammunition.
 - Not taken over: what an item does through code of the other framework, and attachments, thrown weapons, launchers and money. The preview lists every item that needs such code, that has no weight, or that is skipped and why.
 - Pictures: copy theirs into `html/images` and restart the resource. PNG works too. Until then an item shows an icon.
+
+## 2.24.0: gun workbench
+
+- Ammu-Nation and the Police Armory have a **Gun workbench** button. It shows the weapons you carry, the parts that fit each one, and eight colours.
+- Parts sold at that counter can be bought and fitted in one go. Parts you already have are fitted for free, and can be taken off one by one.
+- Ten kinds of parts: pistol and rifle flashlights, foregrip, weapon sight, long range scope, suppressors for pistols, rifles and shotguns, and larger magazines for pistols and rifles. Ammu-Nation sells the flashlights and the foregrip. rsg-weaponplant 1.3.0 makes the rest.
+- A larger magazine really holds more: reloading fills it. Taking it off gives back the rounds that no longer fit.
+- A weapon has one part in each place. A new part swaps with the old one, which goes back to your pockets.
+- Colours cost $250, gold and platinum $1,500, back to black $50 (`Config.Gunbench.Tints`), before tax.
+- The parts are added by themselves on a server that already has items, and the old pistol flashlight and suppressor now fit more guns. Parts you changed yourself are left alone.
+
+Not tested in game yet.

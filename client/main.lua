@@ -201,6 +201,7 @@ end
 for i = 1, Config.HotbarSlots do
     RegisterCommand('hotbar' .. i, function()
         if Client.keysFree() and ready() then
+            Client.reportShots()
             Callback.await('use', i)
             flashHotbar()
         end
@@ -279,7 +280,10 @@ end
 for _, name in ipairs({ 'move', 'drop', 'use', 'give', 'detach', 'sort' }) do
     RegisterNUICallback(name, function(data, cb)
         if name == 'give' then data.target = nearestPlayer() end
-        if name == 'use' or name == 'detach' then data = data.slot end
+        if name == 'use' or name == 'detach' then
+            data = data.slot
+            Client.reportShots()
+        end
         local it = name == 'use' and playerItems()[tostring(data)]
         local res = Callback.await(name, data)
         cb({ data = res })
@@ -292,6 +296,12 @@ for _, name in ipairs({ 'move', 'drop', 'use', 'give', 'detach', 'sort' }) do
         end
     end)
 end
+
+-- The gun workbench. Without an action it only asks what is there.
+RegisterNUICallback('bench', function(data, cb)
+    if data.action then Client.reportShots() end
+    cb(Callback.await('bench', data) or {})
+end)
 
 RegisterNUICallback('craft', function(data, cb)
     Callback.await('craft', data)

@@ -14,6 +14,7 @@ RegisterNetEvent('rsg-inventory:client:equip', function(w)
     GiveWeaponToPed(ped, hash, w.ammo, false, true)
     SetPedAmmo(ped, hash, w.ammo)
     for _, c in ipairs(w.components) do GiveWeaponComponentToPed(ped, hash, GetHashKey(c)) end
+    if not w.throwable then SetPedWeaponTintIndex(ped, hash, w.tint or 0) end
     SetCurrentPedWeapon(ped, hash, true)
     current = { slot = w.slot, name = w.name, hash = hash, ammo = w.ammo, throwable = w.throwable }
     if w.throwable then current.ammo = math.min(w.ammo, GetAmmoInPedWeapon(ped, hash)) end -- the game holds no more than its own limit
@@ -42,11 +43,6 @@ RegisterNetEvent('rsg-inventory:client:ammo', function(ammo)
     current.ammo, reported = ammo, ammo
     MakePedReload(ped)
 end)
-RegisterNetEvent('rsg-inventory:client:component', function(hash, add)
-    if not current then return end
-    if add then GiveWeaponComponentToPed(PlayerPedId(), current.hash, GetHashKey(hash))
-    else RemoveWeaponComponentFromPed(PlayerPedId(), current.hash, GetHashKey(hash)) end
-end)
 
 -- wait = true sends it before returning, so a reload right after sees the right count.
 local function report(wait)
@@ -55,6 +51,13 @@ local function report(wait)
     lastReport = GetGameTimer()
     local ammo = current.ammo
     if wait then Callback.await('ammo', ammo) else CreateThread(function() Callback.await('ammo', ammo) end) end
+end
+
+-- Before a change to the weapon in hand: the server has to know the last shots, because it hands out the weapon again.
+function Client.reportShots()
+    if not current or current.throwable then return end
+    current.ammo = math.min(current.ammo, GetAmmoInPedWeapon(PlayerPedId(), current.hash))
+    report(true)
 end
 
 RegisterCommand('reloadweapon', function()

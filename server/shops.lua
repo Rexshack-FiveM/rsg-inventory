@@ -24,10 +24,28 @@ local function shopView(key)
                 currency = currency, metadata = it.metadata, grade = it.grade }
         end
     end
-    return { type = 'shop', id = key, label = shop.label, slots = #shop.items, maxWeight = 0, items = items }
+    return { type = 'shop', id = key, label = shop.label, bench = shop.bench and true or nil, slots = #shop.items, maxWeight = 0, items = items }
 end
 
 Shops.view = shopView
+
+-- For the gun workbench: where a shop has an item, whether this player can buy one now, and what it costs. Only for money.
+function Shops.find(key, name)
+    local shop = Config.Shops[key]
+    for i, it in ipairs(shop.items) do
+        local currency = it.currency or shop.currency or 'cash'
+        if it.name == name and (currency == 'cash' or currency == 'bank') then return i, it end
+    end
+end
+function Shops.available(src, key, index)
+    local entry, left = Config.Shops[key].items[index], stock[key][index]
+    local job = core:GetJob(src)
+    return (not left or left > 0) and (not entry.grade or (job and job.grade or 0) >= entry.grade)
+end
+function Shops.price(key, index)
+    local entry = Config.Shops[key].items[index]
+    return Economy.Price('shop', entry.price, entry.name)
+end
 
 function Shops.open(src, key, index)
     local shop = Config.Shops[key]

@@ -58,6 +58,12 @@ local function validate(name, def)
     if def.component ~= nil and (type(def.component) ~= 'table' or not text(def.component.hash, 80) or type(def.component.weapons) ~= 'table') then
         return nil, 'component needs a hash and weapons'
     end
+    for _, f in pairs(def.component and def.component.weapons or {}) do
+        local hash = type(f) == 'table' and f.hash or type(f) == 'string' and f or ''
+        if type(f) ~= 'boolean' and type(f) ~= 'string' and type(f) ~= 'table' or not text(hash, 80) or type(f) == 'table' and f.clip ~= nil and not int(f.clip, 1) then
+            return nil, 'component.weapons needs true, a component, or { hash, clip } for each weapon'
+        end
+    end
     if def.container ~= nil and (type(def.container) ~= 'table' or not int(def.container.slots, 1) or not int(def.container.weight, 1)) then
         return nil, 'container needs slots and weight'
     end

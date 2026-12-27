@@ -17,6 +17,7 @@ Grid inventory with weight, stacks and per-slot metadata. It covers the hotbar, 
 | `server/actions.lua` | UI actions: open, move, drop, use, give, search |
 | `server/weapons.lua` | Equip, ammo, reload, wear and attachments |
 | `server/shops.lua` | Shops and crafting |
+| `server/gunbench.lua` | Weapon parts and the gun workbench |
 | `server/cash.lua` | Keeps the cash item and rsg-core cash in step |
 | `server/hooks.lua` | RegisterHook / RemoveHooks |
 | `server/api.lua` | Server exports and admin commands |
@@ -352,3 +353,24 @@ How it is translated (`server/luaitems.lua`):
 - QBCore gives every weapon a weight of 1000 g. Check weights after an import.
 - An item you already have only gets their label, weight, stack, description and minutes until it goes off, and only with `all`. What it does, its picture and its weapon settings stay yours.
 - `ImportItems` also returns `format` (`'rsg'`, `'ox'` or `'qb'`), `noweight` and `nouse` (lists of new items without a weight, and new items that need code).
+
+## 2.24.0: gun workbench
+
+A button in every shop with `bench = true` (`server/gunbench.lua`, `html/bench.js`). The shop has to be open, so its distance and job checks apply; every request is checked on the server.
+
+- `Config.Gunbench.AddParts`: runs `sql/add-gun-parts.sql` at every start (needs `AutoDatabase`), which adds missing parts and changes nothing else. Set it to false after deleting some of them, or they come back. By hand: run that file once and restart.
+- `Config.Gunbench.Tints`: `{ id, price }`. `id` is the game's colour number, 0 to 7. Prices go through rsg-economy (`service`), reason `service:gunbench`, `refund:gunbench` when the weapon is gone after paying.
+- The workbench sells the parts that are in the shop's `items` for cash or bank, with their `grade` and stock. Other parts show "Not sold here" until the player has one.
+
+An attachment is `component = { hash, place, weapons }`:
+- `weapons` has one entry for each weapon it fits: `true` (uses `hash`), the name of another component, or `{ hash = 'COMPONENT_SMG_CLIP_02', clip = 60 }`. `clip` is the number of rounds with this part.
+- `place` is `sight`, `muzzle`, `magazine`, `grip`, `light` or `barrel`. Without it, the place is worked out from the component name.
+- For no colours on a weapon: `tints = false` in its `weapon` data. Weapons without ammunition have none.
+
+Metadata of a weapon: `components` (item names) and `tint` (left out for black). A change of a held weapon hands it out again, so the event `rsg-inventory:client:component` is gone.
+
+Discord log (channel `inventory`): event `gunbench`, for every part fitted at the workbench and every colour.
+
+Weights in grams: pistol flashlight 120, rifle flashlight 150, foregrip 120, weapon sight 250, long range scope 700, suppressors 280 (pistol), 500 (rifle) and 900 (shotgun), magazines 120 (pistol) and 250 (rifle). Fitted parts do not add to the weight of the weapon.
+
+The components were checked against the game's weapon data. To check in game: the number of rounds in the larger magazines (`clip`), which are not in that data, and how the colours look.

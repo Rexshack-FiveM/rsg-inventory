@@ -32,13 +32,12 @@ function Weapons.check(src)
     Weapons.disarm(src)
 end
 
-local function hashes(components)
-    local out = {}
-    for _, name in ipairs(components or {}) do
-        local def = Items[name]
-        if def and def.component then out[#out + 1] = def.component.hash end
-    end
-    return out
+-- Puts the weapon in the player's hands on their screen, with its parts and colour. Also used to show a change to the weapon that is already held.
+function Weapons.show(src, it)
+    local e = equipped[src]
+    TriggerClientEvent('rsg-inventory:client:equip', src, {
+        slot = e.slot, name = it.name, hash = Items[it.name].weapon.hash, ammo = it.metadata.ammo or 0, components = Parts.hashes(it), tint = it.metadata.tint,
+    })
 end
 
 function Weapons.toggle(src, slot)
@@ -52,20 +51,17 @@ function Weapons.toggle(src, slot)
         Inventory.changed(inv, src)
     end
     if (it.metadata.durability or 100) <= 0 then return Inventory.notify(src, 'weapon_broken') end
-    local def = Items[it.name].weapon
     equipped[src] = { slot = slot, serial = it.metadata.serial, name = it.name }
-    TriggerClientEvent('rsg-inventory:client:equip', src, {
-        slot = slot, name = it.name, hash = def.hash, ammo = it.metadata.ammo or 0, components = hashes(it.metadata.components),
-    })
+    Weapons.show(src, it)
 end
 
--- Ammo items load the equipped weapon up to its clip size.
+-- Ammo items load the equipped weapon until its magazine is full.
 function Weapons.reload(src)
     local it = Weapons.current(src)
     local def = it and Items[it.name] and Items[it.name].weapon
     if not def or not def.ammo then return false end
     local inv = list[src]
-    local take = math.min((def.clip or 1) - (it.metadata.ammo or 0), Container.count(inv, def.ammo))
+    local take = math.min(Parts.clip(it) - (it.metadata.ammo or 0), Container.count(inv, def.ammo))
     if take <= 0 then
         if Container.count(inv, def.ammo) == 0 then Inventory.notify(src, 'no_ammo') end
         return false
@@ -77,35 +73,17 @@ function Weapons.reload(src)
     return true
 end
 
+-- Using a part puts it on the weapon in hand.
 function Weapons.attach(src, slot)
-    local inv = list[src]
-    local comp = inv.items[tostring(slot)]
-    local cdef = Items[comp.name].component
     local it = Weapons.current(src)
-    if not it or not cdef.weapons[it.name] then return Inventory.notify(src, 'component_invalid') end
-    for _, name in ipairs(it.metadata.components) do
-        if name == comp.name then return Inventory.notify(src, 'component_has') end
-    end
-    if not Container.removeSlot(inv, slot, 1) then return end
-    table.insert(it.metadata.components, comp.name)
-    Inventory.changed(inv, src)
-    TriggerClientEvent('rsg-inventory:client:component', src, cdef.hash, true)
+    if not it then return Inventory.notify(src, 'component_invalid') end
+    Parts.attach(src, it, slot)
 end
 
 -- Takes every attachment off a weapon and back into the inventory.
 function Weapons.detach(src, slot)
-    local inv = list[src]
-    local it = inv.items[tostring(slot)]
-    if not it or not Items[it.name] or not Items[it.name].weapon or not it.metadata or not next(it.metadata.components or {}) then return false end
-    local w = Weapons.current(src)
-    for i = #it.metadata.components, 1, -1 do
-        local name = it.metadata.components[i]
-        if not Inventory.addItem(inv, name, 1) then Inventory.notify(src, 'no_room_self') break end
-        table.remove(it.metadata.components, i)
-        if w == it then TriggerClientEvent('rsg-inventory:client:component', src, Items[name].component.hash, false) end
-    end
-    Inventory.changed(inv, src)
-    return true
+    local it = list[src].items[tostring(slot)]
+    return it ~= nil and Parts.detach(src, it) or false
 end
 
 -- The client reports its own ammo, so someone with infinite ammo could simply stop reporting. As a cross-check the server counts
