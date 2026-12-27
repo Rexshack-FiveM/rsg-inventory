@@ -94,6 +94,6 @@
   "items_exported": "%s voorwerpen opgeslagen in %s.",
   "export_failed": "Voorwerpen niet geëxporteerd: %s",
   "import_failed": "Voorwerpen niet geïmporteerd: %s",
-  "import_preview": "Nog niets veranderd: %s nieuw, %s gewijzigd, %s gelijk, %s ongeldig. Zet new achter het commando voor alleen de nieuwe voorwerpen, of all om ook de gewijzigde bij te werken.",
-  "import_done": "%s voorwerpen toegevoegd, %s bijgewerkt, %s overgeslagen omdat ze ongeldig zijn."
+  "import_preview": "Nog niets veranderd: %s nieuw, %s gewijzigd, %s gelijk, %s worden overgeslagen. Zet new achter het commando voor alleen de nieuwe voorwerpen, of all om ook de gewijzigde bij te werken.",
+  "import_done": "%s voorwerpen toegevoegd, %s bijgewerkt, %s overgeslagen."
 }

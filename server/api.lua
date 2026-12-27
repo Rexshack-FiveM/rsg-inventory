@@ -337,6 +337,8 @@ RegisterCommand('importitems', function(src, a)
     if mode == 'preview' then
         if #r.added > 0 then print(('[rsg-inventory] %s: new: %s'):format(file, table.concat(r.added, ', '))) end
         if #r.changed > 0 then print(('[rsg-inventory] %s: changed: %s'):format(file, table.concat(r.changed, ', '))) end
+        if #r.noweight > 0 then print(('^3[rsg-inventory] %s: no weight in the file, these get 0 g: %s^0'):format(file, table.concat(r.noweight, ', '))) end
+        if #r.nouse > 0 then print(('^3[rsg-inventory] %s: these need code of the other framework, using them does nothing here yet: %s^0'):format(file, table.concat(r.nouse, ', '))) end
         return say(src, L('import_preview', #r.added, #r.changed, r.same, #r.bad), 'info')
     end
     local updated = mode == 'all' and #r.changed or 0

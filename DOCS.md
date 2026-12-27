@@ -10,6 +10,7 @@ Grid inventory with weight, stacks and per-slot metadata. It covers the hotbar, 
 | --- | --- |
 | `shared/config.lua` | Settings, stashes, shops, crafting benches, vehicle storage sizes |
 | `server/items.lua` | Loads item definitions from the `rsg_items` table, saves admin changes and sends them to players |
+| `server/luaitems.lua` | Reads item files of ox_inventory and QBCore for an import |
 | `server/itemfiles.lua` | Export and import of item definitions as files in `itemfiles` |
 | `server/container.lua` | Slot, stack, weight and metadata rules (no game calls) |
 | `server/main.lua` | Inventory registry, loading and saving, open inventories, drops, stashes |
@@ -75,7 +76,7 @@ A definition has these fields. Required: `label`, `weight` (grams), `stack`. Opt
 Each slot is `{ name, count, metadata }`. Items only stack when their metadata matches. Keys the inventory understands: `label`, `description`, `image`, `weight` (per item), `durability`, `expires`, `serial`, `ammo`, `components`, `container`. Show your own keys in the tooltip with the client export `DisplayMetadata`.
 
 ## Item images
-Put a WebP file in `html/images` named after the item, such as `water.webp`. To use a different file name, add `image = 'name.webp'` to the item. Images are 96x96 with a transparent background. Items without an image show their label. Restart the resource after adding images.
+Put a WebP file (PNG works too, with the `image` field) in `html/images` named after the item, such as `water.webp`. To use a different file name, add `image = 'name.webp'` to the item. Images are 96x96 with a transparent background. Items without an image show their label. Restart the resource after adding images.
 
 ## Stashes, shops and crafting
 Stand at the location and press the inventory key. The key also opens, in this order: the glovebox (in a vehicle), a nearby drop, a stash, a shop, a crafting bench, the trunk (standing at the back of an unlocked vehicle), a dumpster.
@@ -322,7 +323,7 @@ A car that gets another number plate (rsg-dealership 1.15.0, rsg-mechanic 1.3.0)
 - No restart is needed. Pictures are not in the file: copy those in `html/images` yourself.
 
 ### File format
-`{ "format": "rsg-items", "version": 1, "items": { "water": { "label": "Water", "weight": 500, "stack": 10, "use": { ... } } } }`, one item per line. An item has the fields listed under Items. When you write a file yourself, only the names with their definitions, or a list of definitions with a `name`, also works. Files of other frameworks do not.
+`{ "format": "rsg-items", "version": 1, "items": { "water": { "label": "Water", "weight": 500, "stack": 10, "use": { ... } } } }`, one item per line. An item has the fields listed under Items. When you write a file yourself, only the names with their definitions, or a list of definitions with a `name`, also works. For files of other frameworks see 2.23.0.
 
 - Every item passes the same checks as `/itemset`. Items that are not valid are skipped, the rest is imported. A name that differs from an existing one only in capitals is not valid, because the database sees them as the same item.
 - All items of one import are saved together: if the database refuses one, none is changed.
@@ -334,3 +335,20 @@ A car that gets another number plate (rsg-dealership 1.15.0, rsg-mechanic 1.3.0)
 - `ImportItems(from, mode)`: `from` is `{ file = name }` or `{ text = json }`, `mode` is `'preview'`, `'new'` or `'all'`. Returns `{ ok, added, changed, same, bad, backup }`: `added` and `changed` are lists of names (with `'new'`, the changed ones are listed but not saved), `same` a number, `bad` a list of `{ name, reason }`, `backup` the file name. Or `{ ok = false, reason }`. They check no permissions, so the calling resource must.
 
 Both commands are restricted, like `/itemset`, and are written to the Discord log (channel `inventory`).
+
+## 2.23.0: items from ox_inventory and QBCore
+
+The import also reads the item files of other frameworks: `data/items.lua` and `data/weapons.lua` of ox_inventory (also used by Qbox and ESX servers), and `qb-core/shared/items.lua` of QBCore. Copy the file into `itemfiles` and use `/importitems items.lua`, or paste its contents in the admin menu (rsg-admin 1.17.0).
+
+- Taken over: name, label, weight, description, stacking, picture name, minutes until it goes off, food and drink (ox_inventory), weapons with their ammunition.
+- Not taken over: what an item does through code of the other framework, and attachments, thrown weapons, launchers and money. The preview lists every item that needs such code, that has no weight, or that is skipped and why.
+- Pictures: copy theirs into `html/images` and restart the resource. PNG works too. Until then an item shows an icon.
+
+How it is translated (`server/luaitems.lua`):
+- The Lua in the file is never run, only its tables, texts and numbers are read. Functions, exports and variables are left out. A file can be 1 MB at most.
+- ox_inventory food and drink: 200000 of `status.hunger` or `status.thirst` is 20 here. Time, animation, prop and `consume` come along. QBCore keeps food and drink in other resources, so set those in the item form.
+- An item that does not stack there has a stack of 1, others 100, ammunition 250. Neither framework writes down a number.
+- Weapon names become small letters. When you have `ammo_9`, `ammo_45`, `ammo_shell`, `ammo_556` or `ammo_rifle`, the weapons use those and their own version of it is skipped. Other ammunition is imported. Rounds per reload are estimates by weapon; wear is that of ox_inventory, or 0.05.
+- QBCore gives every weapon a weight of 1000 g. Check weights after an import.
+- An item you already have only gets their label, weight, stack, description and minutes until it goes off, and only with `all`. What it does, its picture and its weapon settings stay yours.
+- `ImportItems` also returns `format` (`'rsg'`, `'ox'` or `'qb'`), `noweight` and `nouse` (lists of new items without a weight, and new items that need code).

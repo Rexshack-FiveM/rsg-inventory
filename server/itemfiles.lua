@@ -12,6 +12,14 @@ local function cleanName(v)
     if #v <= 60 and v:match('^[%w_%-]+$') then return v end
 end
 
+-- The same for reading, where 'items.lua' is a file of ox_inventory or QBCore.
+local function readFile(v)
+    if type(v) ~= 'string' then return nil end
+    local lua = v:match('^(.+)%.lua$')
+    local name = cleanName(lua or v)
+    return name and LoadResourceFile(RES, FOLDER .. name .. (lua and '.lua' or '.json'))
+end
+
 -- vector3 holds rounded numbers (0.12 becomes 0.11999999731779): written with 5 decimals they read normally and load as the same vector.
 local function round(n) return tonumber(('%.5f'):format(n)) end
 local function writable(v)
@@ -54,12 +62,16 @@ local function same(a, b)
     return true
 end
 
--- Reads { items = { name = definition } }, the same without the wrapper, or a list of definitions with a name.
+-- Reads { items = { name = definition } }, the same without the wrapper, a list of definitions with a name, or the Lua of
+-- ox_inventory and QBCore. Returns the list and where it is from: 'rsg', 'ox' or 'qb'.
 local function parse(text)
     if #text > MAX_BYTES then return nil, 'the file is too large (5 MB at most)' end
     text = text:gsub('^\239\187\191', '')
     local ok, data = pcall(json.decode, text)
-    if not ok or type(data) ~= 'table' then return nil, 'this is not valid JSON' end
+    if not ok or type(data) ~= 'table' then
+        if text:find('^%s*[{%[]%s*[{"]') then return nil, 'this is not valid JSON' end
+        return LuaItems.read(text)
+    end
     if data.format ~= nil then
         if data.format ~= 'rsg-items' then return nil, 'this is not an item file' end
         if data.version ~= 1 then return nil, 'this file was made by a newer rsg-inventory' end
@@ -79,34 +91,45 @@ local function parse(text)
         list[#list + 1] = { name = name, def = def }
     end
     if #list == 0 then return nil, 'there are no items in it' end
-    table.sort(list, function(a, b) return tostring(a.name) < tostring(b.name) end)
-    return list
+    return list, 'rsg'
+end
+
+-- An item from another framework that is here already: only what their file says about it changes. What the item does stays yours.
+local function merge(it, mine)
+    local def = ItemRules.plain(mine)
+    for _, k in ipairs({ 'label', 'weight', 'stack', 'description', 'degrade' }) do
+        if it.def[k] ~= nil and not it.guess[k] then def[k] = it.def[k] end
+    end
+    return def
 end
 
 local busy = false
 
--- from: { file = name } or { text = JSON }. mode: 'preview' changes nothing, 'new' only adds items, 'all' also updates existing ones.
--- Returns { ok, added, changed, same, bad = { { name, reason } }, backup }, or { ok = false, reason }. No item is ever deleted.
+-- from: { file = name } or { text = contents }. mode: 'preview' changes nothing, 'new' only adds items, 'all' also updates existing ones.
+-- Returns { ok, format, added, changed, same, bad = { { name, reason } }, noweight, nouse, backup }, or { ok = false, reason }.
+-- noweight and nouse: new items without a weight, and new items that need code from the other framework. No item is ever deleted.
 local function import(from, mode)
     if not ItemsReady then return { ok = false, reason = 'the items are not loaded' } end
     if type(from) ~= 'table' or not MODES[mode] then return { ok = false, reason = 'nothing to import' } end
     local text = from.text
     if from.file ~= nil then
-        local name = cleanName(from.file)
-        text = name and LoadResourceFile(RES, FOLDER .. name .. '.json')
+        text = readFile(from.file)
         if not text then return { ok = false, reason = 'there is no such file in rsg-inventory/itemfiles' } end
     end
     if type(text) ~= 'string' then return { ok = false, reason = 'nothing to import' } end
-    local list, err = parse(text)
-    if not list then return { ok = false, reason = err } end
+    local list, format = parse(text)
+    if not list then return { ok = false, reason = format } end
+    table.sort(list, function(a, b) return tostring(a.name) < tostring(b.name) end)
 
     -- The database sees Water and water as one item, so two spellings would overwrite each other.
     local spelling = {}
     for name in pairs(Items) do spelling[name:lower()] = name end
     local added, changed, bad, unchanged, write = {}, {}, {}, 0, {}
+    local noweight, nouse = {}, {}
     for _, it in ipairs(list) do
         local name = it.name
-        local def, reason = ItemRules.validate(name, it.def)
+        local def, reason = nil, it.reason
+        if not reason then def, reason = ItemRules.validate(name, it.guess and Items[name] and merge(it, Items[name]) or it.def) end
         local known = def and spelling[name:lower()]
         if known and known ~= name then def, reason = nil, ('%s already exists, spelled differently'):format(known) end
         if not def then
@@ -117,6 +140,8 @@ local function import(from, mode)
             else
                 spelling[name:lower()] = name
                 added[#added + 1] = name
+                if it.noWeight then noweight[#noweight + 1] = name end
+                if it.code then nouse[#nouse + 1] = name end
                 write[name] = def
             end
         elseif same(ItemRules.plain(def), ItemRules.plain(Items[name])) then
@@ -127,7 +152,7 @@ local function import(from, mode)
         end
     end
 
-    local result = { ok = true, added = added, changed = changed, same = unchanged, bad = bad }
+    local result = { ok = true, format = format, noweight = noweight, nouse = nouse, added = added, changed = changed, same = unchanged, bad = bad }
     if mode == 'preview' or not next(write) then return result end
     local backup = ExportItems(os.date('before-import-%Y-%m-%d-%H%M%S'))
     if not backup.ok then return backup end

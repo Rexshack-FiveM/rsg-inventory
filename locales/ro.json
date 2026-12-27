@@ -94,6 +94,6 @@
   "items_exported": "%s obiecte salvate în %s.",
   "export_failed": "Obiectele nu au fost exportate: %s",
   "import_failed": "Obiectele nu au fost importate: %s",
-  "import_preview": "Nimic nu s-a schimbat încă: %s noi, %s modificate, %s identice, %s nevalide. Adaugă new la comandă doar pentru obiectele noi sau all pentru a le actualiza și pe cele modificate.",
-  "import_done": "%s obiecte adăugate, %s actualizate, %s omise deoarece nu sunt valide."
+  "import_preview": "Nimic nu s-a schimbat încă: %s noi, %s modificate, %s identice, %s ar fi omise. Adaugă new la comandă doar pentru obiectele noi sau all pentru a le actualiza și pe cele modificate.",
+  "import_done": "%s obiecte adăugate, %s actualizate, %s omise."
 }

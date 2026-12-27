@@ -1,4 +1,4 @@
-# rsg-inventory 2.22.0
+# rsg-inventory 2.23.0
 
 > **For FiveM for GTA V Enhanced only.** Not tested on FiveM Legacy, and not for RedM.
 
@@ -121,3 +121,11 @@ A car that gets another number plate (rsg-dealership 1.15.0, rsg-mechanic 1.3.0)
 - The Items tab of rsg-admin 1.16.0 has the same as Export and Import buttons, where the contents can also be copied and pasted.
 - An import never deletes an item. Before it changes anything, it saves the items you have as `itemfiles/before-import-<date>.json`.
 - No restart is needed. Pictures are not in the file: copy those in `html/images` yourself.
+
+## 2.23.0: items from ox_inventory and QBCore
+
+The import also reads the item files of other frameworks: `data/items.lua` and `data/weapons.lua` of ox_inventory (also used by Qbox and ESX servers), and `qb-core/shared/items.lua` of QBCore. Copy the file into `itemfiles` and use `/importitems items.lua`, or paste its contents in the admin menu (rsg-admin 1.17.0).
+
+- Taken over: name, label, weight, description, stacking, picture name, minutes until it goes off, food and drink (ox_inventory), weapons with their ammunition.
+- Not taken over: what an item does through code of the other framework, and attachments, thrown weapons, launchers and money. The preview lists every item that needs such code, that has no weight, or that is skipped and why.
+- Pictures: copy theirs into `html/images` and restart the resource. PNG works too. Until then an item shows an icon.

@@ -94,6 +94,6 @@
   "items_exported": "%s objets enregistrés dans %s.",
   "export_failed": "Objets non exportés : %s",
   "import_failed": "Objets non importés : %s",
-  "import_preview": "Rien n'a encore changé : %s nouveaux, %s modifiés, %s identiques, %s non valides. Ajoutez new à la commande pour les nouveaux objets seulement, ou all pour mettre aussi à jour les modifiés.",
-  "import_done": "%s objets ajoutés, %s mis à jour, %s ignorés car non valides."
+  "import_preview": "Rien n'a encore changé : %s nouveaux, %s modifiés, %s identiques, %s seraient ignorés. Ajoutez new à la commande pour les nouveaux objets seulement, ou all pour mettre aussi à jour les modifiés.",
+  "import_done": "%s objets ajoutés, %s mis à jour, %s ignorés."
 }
