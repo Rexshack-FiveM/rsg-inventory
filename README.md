@@ -1,4 +1,4 @@
-# rsg-inventory 2.18.0
+# rsg-inventory 2.21.0
 
 > **For FiveM for GTA V Enhanced only.** Not tested on FiveM Legacy, and not for RedM.
 
@@ -103,3 +103,10 @@ Dirty money (rsg-core 2.22.0) is an item too, `dirty_money`, like cash: it can b
 
 ## 2.20.0: filed off serial numbers
 A weapon with `metadata.filed = true`, such as those from the crates of rsg-smuggling, shows "Filed off" in place of its serial number. The inventory still keeps a hidden number to tell weapons apart; it is not in the register of rsg-weaponplant.
+
+## 2.21.0: buying several at once
+
+- In every shop, the Police Armory included, a player can choose how many to buy. Double click, right click and Buy, Ctrl+click or dragging the item opens a small window with minus and plus, a number box, 1, 10, 50 and Max, and the total price. Enter buys, Escape goes back. Max is what the money, weight, free slots and stock allow.
+- The details panel of a shop item has the same buttons, and its Buy button shows the number and the total. The side layout has no details panel, so there it was only possible to buy one at a time.
+- Weapons, bags and other things that do not stack are still bought one by one with these shortcuts. Type a number in the details panel to buy more.
+- The number goes back to 1 when another item is selected in a shop, so an amount meant for rounds is never used for pistols.
