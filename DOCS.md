@@ -374,3 +374,7 @@ Discord log (channel `inventory`): event `gunbench`, for every part fitted at th
 Weights in grams: pistol flashlight 120, rifle flashlight 150, foregrip 120, weapon sight 250, long range scope 700, suppressors 280 (pistol), 500 (rifle) and 900 (shotgun), magazines 120 (pistol) and 250 (rifle). Fitted parts do not add to the weight of the weapon.
 
 The components were checked against the game's weapon data. To check in game: the number of rounds in the larger magazines (`clip`), which are not in that data, and how the colours look.
+
+## 2.25.0: vending machine items
+- 7 new items with pictures for rsg-vending: `ecola` and `sprunk` (350 g), `coffee` and `hot_chocolate` (250 g), `crisps` and `chocolate_bar` (50 g), `sweets` (45 g). They fill hunger or thirst.
+- A server that already has items gets them from rsg-vending, or by running `sql/add-vending.sql` once.

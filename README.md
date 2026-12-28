@@ -141,3 +141,7 @@ The import also reads the item files of other frameworks: `data/items.lua` and `
 - The parts are added by themselves on a server that already has items, and the old pistol flashlight and suppressor now fit more guns. Parts you changed yourself are left alone.
 
 Not tested in game yet.
+
+## 2.25.0: vending machine items
+- 7 new items with pictures for rsg-vending: `ecola` and `sprunk` (350 g), `coffee` and `hot_chocolate` (250 g), `crisps` and `chocolate_bar` (50 g), `sweets` (45 g). They fill hunger or thirst.
+- A server that already has items gets them from rsg-vending, or by running `sql/add-vending.sql` once.
