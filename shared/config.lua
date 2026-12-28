@@ -57,7 +57,8 @@ Config.Shops = {
         locations = { vector3(25.7, -1347.3, 29.49), vector3(-3038.71, 585.9, 7.9), vector3(-3241.47, 1001.14, 12.83), vector3(1728.66, 6414.16, 35.03),
             vector3(1697.99, 4924.4, 42.06), vector3(1961.48, 3739.96, 32.34), vector3(547.79, 2671.79, 42.15), vector3(2679.25, 3280.12, 55.24),
             vector3(2557.94, 382.05, 108.62), vector3(373.55, 325.56, 103.56) },
-        items = { { name = 'water', price = 5 }, { name = 'bread', price = 4 }, { name = 'bandage', price = 25 }, { name = 'backpack', price = 150 } },
+        items = { { name = 'water', price = 5 }, { name = 'bread', price = 4 }, { name = 'bandage', price = 25 }, { name = 'backpack', price = 150 },
+            { name = 'cigarette_pack', price = 10 } }, -- 20 cigarettes, opened and smoked with rsg-smoking
     },
     tools = {
         label = 'YouTool', blip = { sprite = 402, colour = 69 }, currency = 'cash',
