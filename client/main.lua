@@ -136,7 +136,7 @@ end
 Client.ready = ready
 
 -- For the keys: while another script's page is open, a typed letter or number still reaches the key bindings.
-function Client.keysFree() return not Client.open and not IsNuiFocused() end
+function Client.keysFree() return not Client.open and not IsNuiFocused() and not LocalPlayer.state.gizmoActive end
 
 -- Picks what the inventory key opens next to the player inventory.
 local function trunkVehicle(pos)

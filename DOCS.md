@@ -382,3 +382,6 @@ The components were checked against the game's weapon data. To check in game: th
 ## 2.26.0: cigarettes and joints
 - The general shops sell a pack of cigarettes for $10. rsg-smoking opens it (20 cigarettes) and lets players smoke them. If you keep your own config, add `{ name = 'cigarette_pack', price = 10 }` to a shop.
 - New items with pictures: `cigarette_pack` (25 g), `cigarette` (1 g) and `weed_joint` (1 g, the joint of rsg-weedshop). A server that already has items gets them from rsg-smoking, or by running `sql/add-smoking.sql` once.
+
+## 2.26.1: object gizmo
+The inventory, hotbar, hands-up and reload keys do nothing while a player places a prop with rsg-gizmo.
