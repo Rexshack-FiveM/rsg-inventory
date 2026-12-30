@@ -149,3 +149,6 @@ Not tested in game yet.
 ## 2.26.0: cigarettes and joints
 - The general shops sell a pack of cigarettes for $10. rsg-smoking opens it (20 cigarettes) and lets players smoke them. If you keep your own config, add `{ name = 'cigarette_pack', price = 10 }` to a shop.
 - New items with pictures: `cigarette_pack` (25 g), `cigarette` (1 g) and `weed_joint` (1 g, the joint of rsg-weedshop). A server that already has items gets them from rsg-smoking, or by running `sql/add-smoking.sql` once.
+
+## 2.26.2: fix
+`inventoryFilter` of the server export `RegisterHook` now also works for `swapItems`. Before, such a hook was never called, so a resource that used it to protect a stash did not protect it.
