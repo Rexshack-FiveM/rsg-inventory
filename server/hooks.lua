@@ -3,6 +3,8 @@
 Hooks = {}
 local list, nextId = {}, 0
 
+local function matches(id, pattern) return id ~= nil and tostring(id):find(pattern) ~= nil end
+
 local function allowed(h, payload)
     local o = h.options
     if o.itemFilter then
@@ -11,9 +13,8 @@ local function allowed(h, payload)
     end
     if o.inventoryFilter then
         for _, pattern in ipairs(o.inventoryFilter) do
-            for _, id in ipairs({ payload.inventoryId, payload.fromInventory, payload.toInventory }) do
-                if id and tostring(id):find(pattern) then return true end
-            end
+            -- swapItems has two inventories and no inventoryId, so each one is checked by itself
+            if matches(payload.inventoryId, pattern) or matches(payload.fromInventory, pattern) or matches(payload.toInventory, pattern) then return true end
         end
         return false
     end

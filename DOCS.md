@@ -385,3 +385,6 @@ The components were checked against the game's weapon data. To check in game: th
 
 ## 2.26.1: object gizmo
 The inventory, hotbar, hands-up and reload keys do nothing while a player places a prop with rsg-gizmo.
+
+## 2.26.2: fix
+`inventoryFilter` of the server export `RegisterHook` now also works for `swapItems`. Before, such a hook was never called, so a resource that used it to protect a stash did not protect it.
