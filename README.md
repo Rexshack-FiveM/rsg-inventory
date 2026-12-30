@@ -156,3 +156,8 @@ Not tested in game yet.
 ## 2.27.0: plushies
 - 9 new items with pictures for the claw crane of rsg-arcade: `plush_purple`, `plush_green`, `plush_blue`, `plush_orange`, `plush_yellow` and `plush_red` (250 g), `plush_wasabi` (300 g), `plush_princess` (350 g) and `plush_master` (400 g). They cannot be used or sold to a shop.
 - A server that already has items gets them from rsg-arcade, or by running `sql/add-arcade.sql` once.
+
+## 2.28.0: toolbox
+- New item `toolbox` (5,000 g, does not stack), sold at YouTool for $2,500. rsg-mechanic 1.4.0 lets players repair their own vehicle with it, ten times. The durability in the inventory shows how much is left: 10% per use.
+- If you keep your own config, add `{ name = 'toolbox', price = 2500, metadata = { durability = 100 } }` to `Config.Shops.tools`.
+- A server that already has items gets it from rsg-mechanic, or by running `sql/add-toolbox.sql` once.
