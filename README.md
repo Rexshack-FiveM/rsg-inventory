@@ -152,3 +152,7 @@ Not tested in game yet.
 
 ## 2.26.2: fix
 `inventoryFilter` of the server export `RegisterHook` now also works for `swapItems`. Before, such a hook was never called, so a resource that used it to protect a stash did not protect it.
+
+## 2.27.0: plushies
+- 9 new items with pictures for the claw crane of rsg-arcade: `plush_purple`, `plush_green`, `plush_blue`, `plush_orange`, `plush_yellow` and `plush_red` (250 g), `plush_wasabi` (300 g), `plush_princess` (350 g) and `plush_master` (400 g). They cannot be used or sold to a shop.
+- A server that already has items gets them from rsg-arcade, or by running `sql/add-arcade.sql` once.
