@@ -161,3 +161,6 @@ Not tested in game yet.
 - New item `toolbox` (5,000 g, does not stack), sold at YouTool for $2,500. rsg-mechanic 1.4.0 lets players repair their own vehicle with it, ten times. The durability in the inventory shows how much is left: 10% per use.
 - If you keep your own config, add `{ name = 'toolbox', price = 2500, metadata = { durability = 100 } }` to `Config.Shops.tools`.
 - A server that already has items gets it from rsg-mechanic, or by running `sql/add-toolbox.sql` once.
+
+## License
+Copyright (C) 2026 RexShack. Released under the [GNU General Public License v3.0](LICENSE) (GPLv3).
