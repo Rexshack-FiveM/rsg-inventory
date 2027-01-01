@@ -162,5 +162,10 @@ Not tested in game yet.
 - If you keep your own config, add `{ name = 'toolbox', price = 2500, metadata = { durability = 100 } }` to `Config.Shops.tools`.
 - A server that already has items gets it from rsg-mechanic, or by running `sql/add-toolbox.sql` once.
 
+## 2.29.0: outdoor weed
+- New items with pictures: `weed_seed` (1 g), `plant_food` (250 g) and `watering_can` (600 g empty, 5,600 g full, does not stack). rsg-outdoorweed uses them.
+- New shop `weedseeds` without a place of its own: seeds $20, plant food $30, a full watering can $75. The seller of rsg-outdoorweed opens it. If you keep your own config, copy `weedseeds` from `Config.Shops`.
+- A server that already has items gets them from rsg-outdoorweed, or by running `sql/add-outdoorweed.sql` once.
+
 ## License
 Copyright (C) 2026 RexShack. Released under the [GNU General Public License v3.0](LICENSE) (GPLv3).

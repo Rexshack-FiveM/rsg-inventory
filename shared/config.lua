@@ -69,6 +69,12 @@ Config.Shops = {
             { name = 'drone', price = 1500 }, -- camera drone (rsg-drone)
             { name = 'security_camera', price = 600 } }, -- for a home or business (rsg-cctv)
     },
+    -- Opened by talking to the seed seller of rsg-outdoorweed, so it has no place of its own.
+    weedseeds = {
+        label = 'Seeds and supplies', currency = 'cash', locations = {},
+        items = { { name = 'weed_seed', price = 20 }, { name = 'plant_food', price = 30 },
+            { name = 'watering_can', price = 75, metadata = { durability = 100, weight = 5600 } } }, -- full
+    },
     ammunation = {
         label = 'Ammu-Nation', bench = true, blip = { sprite = 110, colour = 69 }, currency = 'cash',
         locations = { vector3(-662.18, -934.961, 21.829), vector3(810.25, -2157.6, 29.62), vector3(1693.44, 3760.16, 34.71), vector3(-330.24, 6083.88, 31.45),
