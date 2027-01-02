@@ -167,5 +167,10 @@ Not tested in game yet.
 - New shop `weedseeds` without a place of its own: seeds $20, plant food $30, a full watering can $75. The seller of rsg-outdoorweed opens it. If you keep your own config, copy `weedseeds` from `Config.Shops`.
 - A server that already has items gets them from rsg-outdoorweed, or by running `sql/add-outdoorweed.sql` once.
 
+## 2.30.0: cooking at home
+- 12 ingredients with pictures, sold in the general shops: `egg` (60 g), `milk` (520 g), `cheese` and `potato` and `chicken_breast` (200 g), `flour`, `pasta`, `rice` and `minced_beef` (500 g), `tomato` (120 g), `onion` (150 g), `lettuce` (300 g). If you keep your own config, copy them from `Config.Shops.general`.
+- 9 meals with pictures (`meal_...`, 220 to 550 g), cooked with rsg-cooking and eaten from the inventory.
+- A server that already has items gets them from rsg-cooking, or by running `sql/add-cooking.sql` once.
+
 ## License
 Copyright (C) 2026 RexShack. Released under the [GNU General Public License v3.0](LICENSE) (GPLv3).

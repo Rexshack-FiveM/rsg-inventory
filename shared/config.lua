@@ -58,7 +58,11 @@ Config.Shops = {
             vector3(1697.99, 4924.4, 42.06), vector3(1961.48, 3739.96, 32.34), vector3(547.79, 2671.79, 42.15), vector3(2679.25, 3280.12, 55.24),
             vector3(2557.94, 382.05, 108.62), vector3(373.55, 325.56, 103.56) },
         items = { { name = 'water', price = 5 }, { name = 'bread', price = 4 }, { name = 'bandage', price = 25 }, { name = 'backpack', price = 150 },
-            { name = 'cigarette_pack', price = 10 } }, -- 20 cigarettes, opened and smoked with rsg-smoking
+            { name = 'cigarette_pack', price = 10 }, -- 20 cigarettes, opened and smoked with rsg-smoking
+            -- ingredients for cooking at home (rsg-cooking)
+            { name = 'egg', price = 1 }, { name = 'milk', price = 2 }, { name = 'cheese', price = 5 }, { name = 'flour', price = 3 }, { name = 'pasta', price = 3 },
+            { name = 'rice', price = 3 }, { name = 'tomato', price = 1 }, { name = 'onion', price = 1 }, { name = 'potato', price = 1 }, { name = 'lettuce', price = 2 },
+            { name = 'minced_beef', price = 8 }, { name = 'chicken_breast', price = 5 } },
     },
     tools = {
         label = 'YouTool', blip = { sprite = 402, colour = 69 }, currency = 'cash',
